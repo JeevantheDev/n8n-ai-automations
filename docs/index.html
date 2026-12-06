@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Inbox Autopilot</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%232f5bd3%22/%3E%3Cpath d=%22M14 36h12l3 7h6l3-7h12%22 fill=%22none%22 stroke=%22white%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M18 18h28l4 18v12H14V36z%22 fill=%22none%22 stroke=%22white%22 stroke-width=%225%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20width=%2264%22%20height=%2264%22%20viewBox=%220%200%2032%2032%22%20xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22fG%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%235b86ff%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%232440b3%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2232%22%20height=%2232%22%20rx=%229%22%20fill=%22url%28%23fG%29%22/%3E%3Cpath%20d=%22M8.6%2018%2010.9%2011.2h10.2L23.4%2018%22%20fill=%22none%22%20stroke=%22%23fff%22%20stroke-opacity=%22.55%22%20stroke-width=%221.7%22%20stroke-linejoin=%22round%22/%3E%3Cpath%20d=%22M7%2018h5.2l1.5%202.8h4.6L19.8%2018H25v5a2.5%202.5%200%200%201-2.5%202.5h-13A2.5%202.5%200%200%201%207%2023z%22%20fill=%22%23fff%22/%3E%3Cpath%20d=%22M11.5%204.6v3.3%22%20stroke=%22%23ffb547%22%20stroke-width=%222.4%22%20stroke-linecap=%22round%22/%3E%3Cpath%20d=%22M16%203.6v4.9%22%20stroke=%22%233ddc97%22%20stroke-width=%222.4%22%20stroke-linecap=%22round%22/%3E%3Cpath%20d=%22M20.5%204.6v3.3%22%20stroke=%22%23ff7ab6%22%20stroke-width=%222.4%22%20stroke-linecap=%22round%22/%3E%3Ccircle%20cx=%2216%22%20cy=%2214.6%22%20r=%221.6%22%20fill=%22%23fff%22/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: quiet, precise product UI. IDEA: a live run board; real email in, visible steps, real draft out.
@@ -96,7 +96,8 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 #cvT{position:relative;width:40px;height:24px;border-radius:999px;border:0;background:var(--line);cursor:pointer;transition:background .2s}
 #cvT i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 0 / .25);transition:left .2s}
 #cvT[aria-checked=true]{background:var(--acc)}#cvT[aria-checked=true] i{left:19px}
-.logo{display:flex;gap:9px;align-items:center;font-weight:600;font-size:15px;white-space:nowrap}.logo i{width:28px;height:28px;border-radius:8px;background:var(--acc);display:grid;place-items:center;color:#fff}
+.logo{display:flex;gap:9px;align-items:center;font-weight:600;font-size:15.5px;letter-spacing:-.01em;white-space:nowrap}.logo svg{flex:none;filter:drop-shadow(0 2px 4px rgb(36 64 179 / .25))}
+.wm em{font-style:normal;background:linear-gradient(90deg,#3d6bff,#8a5cff 55%,#ff6fae);-webkit-background-clip:text;background-clip:text;color:transparent}
 .ws{display:flex;gap:8px;align-items:center;padding:4px 10px 4px 4px;border:1px solid var(--line);border-radius:8px;font-size:13px;white-space:nowrap}.ws .av{border-radius:6px}.ws div span{color:var(--mute);font-size:11.5px;display:block;line-height:1.1}.ws div b{font-weight:500;display:block;line-height:1.2}
 .search{flex:1;max-width:400px;position:relative}.search svg{position:absolute;left:10px;top:9px;color:var(--mute)}.search input{height:36px;padding:6px 10px 6px 34px;font-size:14px;background:var(--soft)}
 .tbr{margin-left:auto;display:flex;gap:8px;align-items:center}.tbr .tourBtn{min-height:34px;padding:0 12px;font-size:13px}
@@ -113,7 +114,7 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 .welcome{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px max(2.5vw,16px);border-bottom:1px solid color-mix(in srgb,var(--acc) 20%,var(--line));
  background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 11%,var(--panel)),color-mix(in srgb,var(--acc) 4%,var(--panel)));animation:rise .4s both}
 .welcome[hidden]{display:none}
-.wi{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--acc);color:#fff;flex:none}
+.wi{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--acc);color:#fff;flex:none}.wi.wmark{background:none}
 .welcome p{margin:0;font-size:13.5px;color:var(--ink);flex:1 1 280px;min-width:0}.welcome p b{font-weight:600}.welcome p span{color:var(--mute)}
 .welcome .story{display:flex;gap:6px;margin:0;flex-wrap:wrap}
 .wf{display:inline-flex;gap:6px;align-items:center;min-height:30px;padding:0 10px 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:border-color .2s,background .2s}
@@ -128,7 +129,7 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 .welcome.min p span{display:none}
 .welcome.min .wf,.welcome.min .wcta{font-size:0;gap:0;padding:0;width:28px;min-height:28px;height:28px;justify-content:center;border-radius:50%}
 .welcome.min .wf i{width:24px;height:24px}.welcome.min .wcta svg{width:13px!important;height:13px!important}
-.welcome.min .wi{width:22px;height:22px;border-radius:6px}.welcome.min .wi svg{width:13px!important;height:13px!important}
+.welcome.min .wi{width:22px;height:22px;border-radius:6px}.welcome.min .wi svg{width:22px!important;height:22px!important}
 .welcome.min p{font-size:13px}
 .welcome.min .wx{width:26px;height:26px}.welcome.min .wx svg{transform:rotate(180deg)}.welcome .wx:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
 @media(max-width:760px){.welcome p span{display:none}.bstack{position:static}.welcome .story{display:none}}
@@ -142,9 +143,9 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 <div class="app">
 <header class="topbar">
   <button class="sbBtn" id="sbBtn" type="button" aria-label="Collapse sidebar" aria-expanded="true"></button>
-  <div class="logo"><i><svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px" aria-hidden="true"><path d="M3 13h5l1 3h6l1-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></svg></i>Inbox Autopilot</div>
+  <div class="logo"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="iaG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b86ff"/><stop offset="1" stop-color="#2440b3"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#iaG)"/><path d="M8.6 18 10.9 11.2h10.2L23.4 18" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 18h5.2l1.5 2.8h4.6L19.8 18H25v5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 7 23z" fill="#fff"/><path d="M11.5 4.6v3.3" stroke="#ffb547" stroke-width="2.4" stroke-linecap="round"/><path d="M16 3.6v4.9" stroke="#3ddc97" stroke-width="2.4" stroke-linecap="round"/><path d="M20.5 4.6v3.3" stroke="#ff7ab6" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="14.6" r="1.6" fill="#fff"/></svg><span class="wm">Inbox <em>Autopilot</em></span></div>
   <div class="ws"><span class="av" style="--h:222;width:28px;height:28px;font-size:11px">KL</span><div><span>Workspace</span><b>Kite Labs</b></div></div>
-  <div class="tbr"><button class="tourBtn keyBtn" id="gBtn" type="button" hidden></button><button class="tourBtn keyBtn" id="keyBtn" type="button"></button><button class="tourBtn" id="appBtn" type="button" hidden></button><button class="tourBtn" id="fsBtn" type="button" hidden></button><div class="theme" role="group" aria-label="Theme"><button data-th="light" aria-label="Light theme"></button><button data-th="dark" aria-label="Dark theme"></button><button data-th="auto" aria-label="Match system"></button></div></div>
+  <div class="tbr"><button class="tourBtn keyBtn" id="gBtn" type="button" hidden></button><button class="tourBtn keyBtn" id="keyBtn" type="button"></button><button class="tourBtn" id="appBtn" type="button" hidden></button><div class="theme" role="group" aria-label="Theme"><button data-th="light" aria-label="Light theme"></button><button data-th="dark" aria-label="Dark theme"></button><button data-th="auto" aria-label="Match system"></button></div></div>
 </header>
 <aside class="side" aria-label="Main navigation">
   <div class="sec">Workflows</div>
@@ -156,7 +157,7 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 <div class="content">
   <div class="bstack">
   <section class="welcome" id="welcome" aria-label="Welcome">
-    <i class="wi" data-ic2="spark"></i>
+    <i class="wi wmark"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="iaW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b86ff"/><stop offset="1" stop-color="#2440b3"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#iaW)"/><path d="M8.6 18 10.9 11.2h10.2L23.4 18" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 18h5.2l1.5 2.8h4.6L19.8 18H25v5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 7 23z" fill="#fff"/><path d="M11.5 4.6v3.3" stroke="#ffb547" stroke-width="2.4" stroke-linecap="round"/><path d="M16 3.6v4.9" stroke="#3ddc97" stroke-width="2.4" stroke-linecap="round"/><path d="M20.5 4.6v3.3" stroke="#ff7ab6" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="14.6" r="1.6" fill="#fff"/></svg></i>
     <p><b>Welcome to the Kite Labs workspace.</b> <span>Leads, support emails and invoices each have their own AI workflow.</span></p>
     <button class="wcta" id="wTour" type="button" title="Take the tour" aria-label="Take the tour"></button>
     <button class="wx" id="wx" type="button" aria-label="Minimize welcome" title="Minimize"></button>
@@ -775,9 +776,7 @@ async function tourAct(st){if(!sample){$('popMsg').textContent='AI is not availa
   else{const m=CUR_ITEMS.find(x=>x.id===sel[cur]);await run(()=>cur==='support'?runSupport(m):runInvoice(m))}}catch(e){}
  T.busy=false;await sleep(500);tourGo(T.i+1)}
 Object.assign(IC,{max:'<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>',min:'<path d="M8 3v3a2 2 0 0 1-2 2H3M16 3v3a2 2 0 0 0 2 2h3M8 21v-3a2 2 0 0 0-2-2H3M16 21v-3a2 2 0 0 1 2-2h3"/>'});
-{const fb=$('fsBtn');const can=document.fullscreenEnabled||document.documentElement.requestFullscreen;
- const lab=()=>{fb.innerHTML=document.fullscreenElement?ic('min',14)+'Exit full screen':ic('max',14)+'Present'};
- if(can){fb.hidden=false;lab();fb.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){fb.hidden=true}};document.addEventListener('fullscreenchange',lab)}}
+
 
 $('navLog').innerHTML=ic('table',16)+'<span>Run log</span>';$('navLog').title='Run log';
 $('navLog').onclick=()=>{const l=document.querySelector('.log');if(l){l.scrollIntoView({behavior:'smooth',block:'center'});l.animate([{boxShadow:'0 0 0 3px var(--acc)'},{boxShadow:'0 0 0 0 transparent'}],{duration:1200})}};
