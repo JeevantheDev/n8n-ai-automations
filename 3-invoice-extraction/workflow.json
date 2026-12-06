@@ -19,7 +19,7 @@
           "downloadAttachments": true
         }
       },
-      "id": "425d168a-a33d-4519-9436-c6b9a4f79ee2",
+      "id": "afdaf279-b1fb-41fe-be0a-ba08cc8874ba",
       "name": "New Invoice Email",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
@@ -32,7 +32,7 @@
       "parameters": {
         "jsCode": "\nconst items = $input.all();\nconst out = [];\nfor (let i = 0; i < items.length; i++) {\n  const item = items[i];\n  const key = Object.keys(item.binary || {}).find(k => (item.binary[k].mimeType || '').includes('pdf'));\n  if (!key) continue;\n  const buf = await this.helpers.getBinaryDataBuffer(i, key);\n  const system = `You extract data from invoices. Return ONLY JSON with keys:\nvendor, invoice_number, invoice_date (YYYY-MM-DD), due_date (YYYY-MM-DD or null), currency,\nline_items (array of {description, quantity, unit_price, amount}), subtotal, tax, total.\nNumbers must be plain numbers. If a field is not on the document, use null. Never guess.`;\n  out.push({ json: {\n    file_name: item.binary[key].fileName || 'invoice.pdf',\n    email_from: (item.json.from && item.json.from.value && item.json.from.value[0] && item.json.from.value[0].address) || '',\n    claudeRequest: {\n      model: 'claude-haiku-5-5',\n      max_tokens: 4000,\n      system,\n      messages: [{ role: 'user', content: [\n        { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') } },\n        { type: 'text', text: 'Extract this invoice.' },\n      ] }],\n    },\n  } });\n}\nreturn out;\n"
       },
-      "id": "d75abf7b-4316-417f-bddf-486d9f8aa491",
+      "id": "76b97423-4728-438a-b3c0-5ee3f56bbbd7",
       "name": "Prepare PDF for Claude",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -63,7 +63,7 @@
           "timeout": 60000
         }
       },
-      "id": "8b097b67-4eb4-4079-a764-8815b939e806",
+      "id": "95592727-140e-42f1-b75f-4dcb1aff0a95",
       "name": "Claude: Extract Invoice",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -81,24 +81,24 @@
         "jsCode": "\nconst src = $('Prepare PDF for Claude').item.json;\nconst raw = ($json.content || []).filter(c => c.type === 'text').map(c => c.text).join('');\nlet inv = null;\ntry { inv = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) {}\n\nconst issues = [];\nconst num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);\nconst close = (a, b) => Math.abs(a - b) <= 0.01;\n\nif (!inv) {\n  issues.push('AI output unreadable');\n  inv = {};\n} else {\n  for (const f of ['vendor', 'invoice_number', 'invoice_date', 'total']) {\n    if (inv[f] === null || inv[f] === undefined || inv[f] === '') issues.push(`missing ${f}`);\n  }\n  const lines = Array.isArray(inv.line_items) ? inv.line_items : [];\n  const subtotal = num(inv.subtotal), tax = num(inv.tax) || 0, total = num(inv.total);\n  for (const l of lines) {\n    const q = num(l.quantity), p = num(l.unit_price), a = num(l.amount);\n    if (q !== null && p !== null && a !== null && !close(q * p, a)) issues.push(`line \"${l.description}\": ${q} x ${p} != ${a}`);\n  }\n  const lineSum = lines.reduce((s, l) => s + (num(l.amount) || 0), 0);\n  if (subtotal !== null && lines.length && !close(lineSum, subtotal)) issues.push(`line items sum ${lineSum.toFixed(2)} != subtotal ${subtotal}`);\n  if (subtotal !== null && total !== null && !close(subtotal + tax, total)) issues.push(`subtotal + tax ${(subtotal + tax).toFixed(2)} != total ${total}`);\n}\n\nreturn { json: {\n  processed_at: new Date().toISOString(),\n  file_name: src.file_name, email_from: src.email_from,\n  vendor: inv.vendor || '', invoice_number: inv.invoice_number || '',\n  invoice_date: inv.invoice_date || '', due_date: inv.due_date || '',\n  currency: inv.currency || '', subtotal: inv.subtotal ?? '', tax: inv.tax ?? '', total: inv.total ?? '',\n  line_count: Array.isArray(inv.line_items) ? inv.line_items.length : 0,\n  valid: issues.length === 0,\n  issues: issues.join('; '),\n} };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "64b3b081-8bc1-4e34-91bc-15c4d3a2fd8d",
+      "id": "6d4de911-489b-4cc1-83dd-55a4fa6fb532",
       "name": "Validate Totals",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        660,
+        920,
         300
       ]
     },
     {
       "parameters": {
         "content": "## 1. Intake\nGmail trigger downloads PDF attachments. Claude reads the PDF directly, no OCR step.",
-        "width": 680,
+        "width": 940,
         "height": 340,
         "color": 7
       },
-      "id": "cbad776f-9c4e-4c2e-9b34-31559491658b",
-      "name": "Note daa5ed",
+      "id": "c4f1449d-4cd5-45e2-a7f9-a5f45a3ec2cd",
+      "name": "Note 46457b",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -113,12 +113,12 @@
         "height": 340,
         "color": 6
       },
-      "id": "ea156ad4-188d-4f7f-a7e4-a44460930087",
-      "name": "Note a8784d",
+      "id": "42a5fd45-daec-40c1-9b14-c3846001b046",
+      "name": "Note fc0166",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        640,
+        900,
         140
       ]
     },
@@ -129,12 +129,12 @@
         "height": 520,
         "color": 4
       },
-      "id": "1aa20fa2-fd52-4cc6-9475-239d68c0e367",
-      "name": "Note fc21fb",
+      "id": "bccbba78-5718-4f0c-991d-cdb880ed70d8",
+      "name": "Note 942ffb",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1080,
+        1340,
         60
       ]
     },
@@ -148,7 +148,7 @@
           },
           "conditions": [
             {
-              "id": "ea6e0506-4178-4403-b7d7-ec3d3f8a7430",
+              "id": "5b8d158b-ea6f-4003-b392-8a788f99fb2e",
               "leftValue": "={{ $json.valid }}",
               "rightValue": true,
               "operator": {
@@ -162,12 +162,12 @@
         },
         "options": {}
       },
-      "id": "316b0f65-8c48-40cb-be21-8df183a5870a",
+      "id": "3babcc27-6415-4d06-9d30-89cc7fc6db49",
       "name": "All Checks Passed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        880,
+        1140,
         300
       ]
     },
@@ -190,12 +190,12 @@
         },
         "options": {}
       },
-      "id": "f51e5807-9705-4034-8d8d-cd7fbf39cb9a",
+      "id": "4dc669a6-97be-40fe-ad26-c473f855a9fd",
       "name": "Sheets: Invoices",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1100,
+        1360,
         200
       ]
     },
@@ -218,12 +218,12 @@
         },
         "options": {}
       },
-      "id": "71b8d8f6-4930-4b07-8540-f1d346b6747f",
+      "id": "8bd57732-da1b-45ec-88a1-80ff61a19d28",
       "name": "Sheets: Review Queue",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1100,
+        1360,
         400
       ]
     },
@@ -237,12 +237,12 @@
           "appendAttribution": false
         }
       },
-      "id": "231de889-54ef-412d-89ba-ad14a938224f",
+      "id": "e50196c7-e7e6-4ced-8a78-3a1cd43c9dbe",
       "name": "Email Alert: Needs Review",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        1320,
+        1580,
         400
       ]
     },
@@ -259,13 +259,13 @@
           "timeout": 60000
         }
       },
-      "id": "a03d3e68-56e2-4b24-83ea-97806e7f1c64",
+      "id": "587f5280-e66a-4258-95ba-8927f8d14241",
       "name": "Backup Model",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        440,
-        560
+        580,
+        520
       ],
       "retryOnFail": true,
       "maxTries": 2,
@@ -276,13 +276,13 @@
         "jsCode": "\nconst parts = ((($json.candidates || [])[0] || {}).content || {}).parts || [];\nreturn { json: { content: [{ type: 'text', text: parts.map(p => p.text || '').join('') }], backup: true } };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "4e6a41f1-34d5-44ca-855d-25389abdb3ec",
+      "id": "e8a9c6c4-3b96-4454-91b5-f8b256a52a75",
       "name": "Backup Model Format",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        660,
-        560
+        800,
+        520
       ]
     }
   ],

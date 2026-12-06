@@ -17,7 +17,7 @@
         },
         "options": {}
       },
-      "id": "6d60a58b-98c5-4a69-b547-4bbef2137b43",
+      "id": "5709ac6f-857d-4f15-b565-4a1f2845dd27",
       "name": "New Support Email",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
@@ -31,7 +31,7 @@
         "jsCode": "\nconst from = ($json.from && $json.from.value && $json.from.value[0]) || {};\nconst body = ($json.text || $json.textPlain || '').slice(0, 4000);\nreturn { json: {\n  messageId: $json.id, threadId: $json.threadId,\n  fromEmail: from.address || '', fromName: from.name || '',\n  subject: $json.subject || '(no subject)', body,\n  embedText: `${$json.subject || ''}\\n${body}`,\n} };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "eb26c273-33f4-4327-9d69-c780c3c948e8",
+      "id": "225b148c-6724-4051-9ebf-2a35b34f4f07",
       "name": "Prep Email",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -53,7 +53,7 @@
           "timeout": 30000
         }
       },
-      "id": "3ef62d72-55d8-4f4b-a770-6cb466019761",
+      "id": "74b671f1-c38d-4ce8-8520-307a4c3f1647",
       "name": "Supabase: Embed Question",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -70,7 +70,7 @@
         "jsCode": "\nreturn { json: { embedding: '[' + $json.embedding.join(',') + ']' } };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "f09400aa-cdac-406e-b504-d3b576714f21",
+      "id": "a18c5fec-5d9b-4bac-af15-cdc33f1986a2",
       "name": "Query Vector",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -90,7 +90,7 @@
         "jsonBody": "={{ JSON.stringify({ query_embedding: $json.embedding, match_count: 3 }) }}",
         "options": {}
       },
-      "id": "cad82920-59c6-42a4-a052-d5746ba8646a",
+      "id": "64bd53e1-c820-4f59-8ebb-2b26a4b8b940",
       "name": "Search Help Docs",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -107,7 +107,7 @@
         "jsCode": "\nconst email = $('Prep Email').item.json;\nconst matches = $json.matches || [];\nconst MIN_SIMILARITY = 0.82; // gte-small scores sit high, so the cut-off is high too\nconst good = matches.filter(m => m.similarity >= MIN_SIMILARITY);\nconst context = good.map((m, i) => `[${i + 1}] ${m.title}: ${m.content}`).join('\\n');\n\nconst system = `You triage customer support emails and draft replies.\nAnswer ONLY from the help docs provided. If the docs do not answer the question, set answerable to false and reply to \"\".\nReturn ONLY JSON with keys: category (\"billing\" | \"account\" | \"how_to\" | \"bug\" | \"other\"),\nurgency (\"low\" | \"medium\" | \"high\"), sentiment (\"positive\" | \"neutral\" | \"angry\"),\nanswerable (boolean), reply (string, plain text, friendly, under 120 words, signed \"Support Team\"),\nsources (array of doc titles you used).`;\n\nreturn { json: { ...email, retrieved: good.map(m => m.title), claudeRequest: {\n  model: 'claude-haiku-5-5',\n  max_tokens: 2000,\n  system,\n  messages: [{ role: 'user', content: `HELP DOCS:\\n${context || '(no relevant docs found)'}\\n\\nEMAIL FROM ${email.fromName} <${email.fromEmail}>\\nSubject: ${email.subject}\\n\\n${email.body}` }],\n} } };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "3410a811-0e75-454b-96a1-87ae60cbb310",
+      "id": "cafd9f86-b810-4bfa-b679-7a0666d51feb",
       "name": "Build Claude Request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -138,7 +138,7 @@
           "timeout": 60000
         }
       },
-      "id": "df7f6632-5601-4e6b-a19e-7eb7c2580ff8",
+      "id": "51d3ed6d-d967-485c-81f4-4ba1e813bee9",
       "name": "Claude: Triage and Draft",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -156,12 +156,12 @@
         "jsCode": "\nconst email = $('Build Claude Request').item.json;\nconst raw = ($json.content || []).filter(c => c.type === 'text').map(c => c.text).join('');\nlet ai = null;\ntry { ai = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) {}\n\nconst res = {\n  threadId: email.threadId, fromEmail: email.fromEmail, fromName: email.fromName, subject: email.subject,\n  category: (ai && ai.category) || 'other',\n  urgency: (ai && ai.urgency) || 'high',\n  sentiment: (ai && ai.sentiment) || 'neutral',\n  // Guardrail: no retrieved docs means no draft, whatever the model says\n  answerable: !!(ai && ai.answerable && email.retrieved.length > 0 && ai.reply),\n  reply: (ai && ai.reply) || '',\n  sources: ((ai && ai.sources) || []).join(', '),\n};\nres.needs_human = !res.answerable;\nres.escalate = res.urgency === 'high' || res.sentiment === 'angry';\nreturn { json: res };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "dfd09bac-622c-46de-b9f7-7cb8a1cdef38",
+      "id": "e235aa6a-d4c3-46db-a756-380cb5814c69",
       "name": "Parse and Guard",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1540,
+        1800,
         300
       ]
     },
@@ -172,8 +172,8 @@
         "height": 340,
         "color": 7
       },
-      "id": "967d2aea-c6f7-42fe-8889-be44ef6e5a44",
-      "name": "Note d30ef2",
+      "id": "49378597-4d13-401f-9b8d-22f506032bfc",
+      "name": "Note 5024af",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -188,8 +188,8 @@
         "height": 340,
         "color": 5
       },
-      "id": "ae005a77-b896-4ccc-bf7a-af4653939b95",
-      "name": "Note 7061fb",
+      "id": "9fd7831d-89b8-4b12-affe-331eabb49679",
+      "name": "Note 6371bf",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -200,12 +200,12 @@
     {
       "parameters": {
         "content": "## 3. Draft\nClaude answers ONLY from the retrieved docs and returns JSON.",
-        "width": 440,
+        "width": 700,
         "height": 340,
         "color": 6
       },
-      "id": "59cf9ac9-5671-438d-8ca3-d1aa5c97f3d3",
-      "name": "Note e436d0",
+      "id": "79805bac-d3f4-43df-82cf-6a99f90f3d11",
+      "name": "Note 8d1ad0",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -220,12 +220,12 @@
         "height": 720,
         "color": 4
       },
-      "id": "930b88ad-5391-411d-8b50-76e70cb58a82",
-      "name": "Note 7597e9",
+      "id": "d5f1f348-b596-4611-b311-a22c8c5b2f81",
+      "name": "Note fda38d",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1520,
+        1780,
         -60
       ]
     },
@@ -239,7 +239,7 @@
           },
           "conditions": [
             {
-              "id": "cf69f17f-7527-4ec3-a8b4-ce21c020be0b",
+              "id": "8ef8ef3c-531c-44e9-84d5-2919987b235d",
               "leftValue": "={{ $json.answerable }}",
               "rightValue": true,
               "operator": {
@@ -253,12 +253,12 @@
         },
         "options": {}
       },
-      "id": "7ad44355-1347-4d40-a426-4cb8e702a85f",
+      "id": "c6854bdb-1424-47eb-8fe2-03f5b33d5386",
       "name": "Answerable?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        1760,
+        2020,
         200
       ]
     },
@@ -273,12 +273,12 @@
           "sendTo": "={{ $json.fromEmail }}"
         }
       },
-      "id": "c2eb12a2-34a3-46be-910e-d2b65e3f298f",
+      "id": "d4a1b1c7-4670-4752-9bc2-eb4576111e5d",
       "name": "Gmail: Create Draft Reply",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        1980,
+        2240,
         100
       ]
     },
@@ -295,13 +295,13 @@
           "timeout": 60000
         }
       },
-      "id": "c1224719-9635-40aa-ba18-78c24153452e",
+      "id": "b0ec06b8-81b5-4972-a131-7514278552f6",
       "name": "Backup Model",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1320,
-        560
+        1460,
+        520
       ],
       "retryOnFail": true,
       "maxTries": 2,
@@ -312,13 +312,13 @@
         "jsCode": "\nconst parts = ((($json.candidates || [])[0] || {}).content || {}).parts || [];\nreturn { json: { content: [{ type: 'text', text: parts.map(p => p.text || '').join('') }], backup: true } };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "4218d1e4-df7a-43d1-8517-5b17a3b2cae3",
+      "id": "1eb6cccb-c068-46d2-a1d4-38fec23037ca",
       "name": "Backup Model Format",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1540,
-        560
+        1680,
+        520
       ]
     },
     {
@@ -331,12 +331,12 @@
           "appendAttribution": false
         }
       },
-      "id": "a1bf04f1-8ffa-4d0a-a0d1-23885c4e7e42",
+      "id": "e60a8572-f3c4-4dbf-9664-fd78956bca52",
       "name": "Email Alert: Needs Human",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        1980,
+        2240,
         300
       ]
     },
@@ -350,7 +350,7 @@
           },
           "conditions": [
             {
-              "id": "194d02fe-eb59-456a-bb89-8b671bad6046",
+              "id": "3328f862-d593-46e4-b541-83d5e5a47d50",
               "leftValue": "={{ $json.escalate }}",
               "rightValue": true,
               "operator": {
@@ -364,12 +364,12 @@
         },
         "options": {}
       },
-      "id": "60280729-fee6-4ab7-92e9-cb3d000f6484",
+      "id": "42a12662-151a-4a38-9550-801174fac4d7",
       "name": "Urgent or Angry?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        1760,
+        2020,
         460
       ]
     },
@@ -383,12 +383,12 @@
           "appendAttribution": false
         }
       },
-      "id": "8e841678-a65f-42ce-bb22-63ad0088ce80",
+      "id": "3b32e09f-48c6-4afe-8da6-f088b8a4c2d7",
       "name": "Email Alert: Escalation",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        1980,
+        2240,
         460
       ]
     }

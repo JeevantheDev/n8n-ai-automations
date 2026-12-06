@@ -8,7 +8,7 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "id": "6e9dd837-3c9a-44d3-917e-3dcf660c3629",
+      "id": "a91266af-436d-47ef-a96a-c17286a919c8",
       "name": "Lead Form Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -16,14 +16,14 @@
         0,
         300
       ],
-      "webhookId": "4349e735-d7f0-4cc4-8f5c-e9494387db18"
+      "webhookId": "6f61ad52-6203-46e0-b6b0-161bb91c2ed0"
     },
     {
       "parameters": {
         "jsCode": "\nconst b = $json.body || $json;\nconst lead = {\n  name: (b.name || '').trim(),\n  email: (b.email || '').trim().toLowerCase(),\n  company: (b.company || '').trim(),\n  message: (b.message || '').trim(),\n  received_at: new Date().toISOString(),\n};\nlead.valid_email = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(lead.email);\n\nconst system = `You qualify inbound B2B leads for a software agency.\nReturn ONLY a JSON object, no prose, with these keys:\nscore (0-100 integer), tier (\"hot\" | \"warm\" | \"cold\"),\nbudget (string or null), timeline (string or null), intent (one short sentence),\nmissing_info (array of strings), reply_draft (3-4 sentence friendly reply).\nRules: never invent a budget or timeline. If not stated, use null and list it in missing_info.\nhot = clear need + budget or timeline stated. cold = spam, vague, or no real project.`;\n\nlead.claudeRequest = {\n  model: 'claude-haiku-5-5',\n  max_tokens: 2000,\n  system,\n  messages: [{ role: 'user', content: `Name: ${lead.name}\\nCompany: ${lead.company}\\nEmail: ${lead.email}\\nMessage: ${lead.message}` }],\n};\nreturn { json: lead };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "88ba993f-018b-443f-9676-547200a87846",
+      "id": "4c3b8fde-ba9a-4118-9e70-1afe5c9db241",
       "name": "Normalize Lead",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -54,7 +54,7 @@
           "timeout": 60000
         }
       },
-      "id": "d910e061-e75d-4db8-b999-13c240544a6e",
+      "id": "bd1d3498-4432-4996-a9a8-86991a1b5cb6",
       "name": "Claude: Score Lead",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -72,12 +72,12 @@
         "jsCode": "\nconst lead = $('Normalize Lead').item.json;\nconst raw = ($json.content || []).filter(c => c.type === 'text').map(c => c.text).join('');\nlet ai;\ntry {\n  ai = JSON.parse(raw.replace(/```json|```/g, '').trim());\n} catch (e) {\n  ai = null;\n}\n\nconst out = {\n  received_at: lead.received_at,\n  name: lead.name,\n  email: lead.email,\n  company: lead.company,\n  message: lead.message,\n};\n\nif (!ai || !lead.valid_email) {\n  // Never drop a lead: anything we cannot trust goes to a human\n  Object.assign(out, { score: 0, tier: 'needs_review', budget: '', timeline: '',\n    intent: '', missing_info: !lead.valid_email ? 'invalid email' : 'AI output unreadable', reply_draft: '' });\n} else {\n  Object.assign(out, {\n    score: Math.max(0, Math.min(100, parseInt(ai.score, 10) || 0)),\n    tier: ['hot', 'warm', 'cold'].includes(ai.tier) ? ai.tier : 'needs_review',\n    budget: ai.budget || '',\n    timeline: ai.timeline || '',\n    intent: ai.intent || '',\n    missing_info: (ai.missing_info || []).join(', '),\n    reply_draft: ai.reply_draft || '',\n  });\n}\nout.is_hot = out.tier === 'hot';\nreturn { json: out };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "dd553ae4-9192-4d54-abad-774acc9fcf4a",
+      "id": "df45766a-98fb-42ee-8077-41cdfdb2cadb",
       "name": "Parse and Validate",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        660,
+        920,
         300
       ]
     },
@@ -100,12 +100,12 @@
         },
         "options": {}
       },
-      "id": "43791a80-d7ea-46e8-ae6b-f704f227e255",
+      "id": "9163193e-5f7d-4d3b-9445-c36187b7a892",
       "name": "Log to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        900,
+        1160,
         120
       ]
     },
@@ -119,7 +119,7 @@
           },
           "conditions": [
             {
-              "id": "fe52fa1e-34b2-4c52-8e42-d04bf3e43db9",
+              "id": "b5cb17d9-90fe-4c51-acfc-c466a4e5ce11",
               "leftValue": "={{ $json.is_hot }}",
               "rightValue": true,
               "operator": {
@@ -133,12 +133,12 @@
         },
         "options": {}
       },
-      "id": "4884b3ba-813b-4ed8-a2f4-bd8b5d3ba25e",
+      "id": "f71eea14-1dd7-4f2d-b98c-d1e41c071d15",
       "name": "Hot Lead?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        900,
+        1160,
         300
       ]
     },
@@ -152,12 +152,12 @@
           "appendAttribution": false
         }
       },
-      "id": "8940f5f8-c0f7-4b02-b14c-e6ab6dd8263c",
+      "id": "dedecb94-68f0-4074-a368-51f533c8638f",
       "name": "Email Alert: Hot Lead",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        1120,
+        1380,
         280
       ]
     },
@@ -168,8 +168,8 @@
         "height": 380,
         "color": 7
       },
-      "id": "29c47dd0-d641-4829-a46d-b4a67a2c7ccf",
-      "name": "Note 440bfd",
+      "id": "33ff9a5b-e80c-496e-8527-77add069b98e",
+      "name": "Note d444de",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -180,12 +180,12 @@
     {
       "parameters": {
         "content": "## 2. AI scoring\nClaude returns strict JSON. Prompt rule: never invent a budget or timeline.\n\nRetries 3x on API errors.",
-        "width": 440,
+        "width": 700,
         "height": 380,
         "color": 6
       },
-      "id": "6af7c0a9-f8e0-43a2-876b-eb29b900af6c",
-      "name": "Note ef6f50",
+      "id": "9935e9cd-2d64-4afa-b69d-ad8902131d57",
+      "name": "Note d2994c",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -200,12 +200,12 @@
         "height": 660,
         "color": 4
       },
-      "id": "4b382bd1-cd98-4b5b-9053-1f0dc29dd4e5",
-      "name": "Note ccceaf",
+      "id": "4fa67e69-18fd-4c00-a9cd-c4bce37298b9",
+      "name": "Note 2647dd",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        860,
+        1120,
         -20
       ]
     },
@@ -215,12 +215,12 @@
         "responseBody": "={{ JSON.stringify({ ok: true, tier: $json.tier, score: $json.score }) }}",
         "options": {}
       },
-      "id": "9eae73ef-d830-4761-9bba-8f54de6c41f6",
+      "id": "a670c18a-26c6-494f-8a0c-63c41e695085",
       "name": "Respond to Form",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        900,
+        1160,
         480
       ]
     },
@@ -237,13 +237,13 @@
           "timeout": 60000
         }
       },
-      "id": "101d1387-22be-4eb6-b5d6-b9bf0b63ef47",
+      "id": "13356d31-fc7f-4138-9ed2-2f4c14b03f6b",
       "name": "Backup Model",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        440,
-        560
+        580,
+        520
       ],
       "retryOnFail": true,
       "maxTries": 2,
@@ -254,13 +254,13 @@
         "jsCode": "\nconst parts = ((($json.candidates || [])[0] || {}).content || {}).parts || [];\nreturn { json: { content: [{ type: 'text', text: parts.map(p => p.text || '').join('') }], backup: true } };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "b42a8244-7a59-4acd-8323-c2275e375a29",
+      "id": "5bf6acee-a599-4222-a0c5-ed514544a4ad",
       "name": "Backup Model Format",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        660,
-        560
+        800,
+        520
       ]
     }
   ],
