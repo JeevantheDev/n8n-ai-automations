@@ -66,7 +66,7 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
   <div class="head">
     <div><h1>Inbox Autopilot for Kite Labs</h1>
     <p class="note" style="font-size:15px;margin:6px 0 0;max-width:64ch">Kite Labs is a small software studio. Leads, support emails and invoices all land in one inbox. Three AI workflows sort them, so the founder only handles what needs a decision.</p></div>
-    <div class="right"><div style="display:flex;gap:8px;align-items:center"><button class="tourBtn keyBtn" id="gBtn" type="button" hidden></button><button class="tourBtn keyBtn" id="keyBtn" type="button"></button><button class="tourBtn" id="appBtn" type="button" hidden></button><button class="tourBtn" id="tourBtn" type="button"></button><div class="theme" role="group" aria-label="Theme"><button data-th="light" aria-label="Light theme"></button><button data-th="dark" aria-label="Dark theme"></button><button data-th="auto" aria-label="Match system"></button></div></div><div id="conn">Connecting…</div></div>
+    <div class="right"><div style="display:flex;gap:8px;align-items:center"><button class="tourBtn keyBtn" id="gBtn" type="button" hidden></button><button class="tourBtn keyBtn" id="keyBtn" type="button"></button><button class="tourBtn" id="appBtn" type="button" hidden></button><button class="tourBtn" id="fsBtn" type="button" hidden></button><button class="tourBtn" id="tourBtn" type="button"></button><div class="theme" role="group" aria-label="Theme"><button data-th="light" aria-label="Light theme"></button><button data-th="dark" aria-label="Dark theme"></button><button data-th="auto" aria-label="Match system"></button></div></div><div id="conn">Connecting…</div></div>
   </div>
   <div class="story">
     <div><b data-ic="user">Sales</b><span>Scores every enquiry, hot leads first</span></div>
@@ -631,6 +631,10 @@ async function tourAct(st){if(!sample){$('popMsg').textContent='AI is not availa
  try{if(st.action==='lead'){$('lf').requestSubmit();await sleep(100);while(busy)await sleep(150)}
   else{const m=CUR_ITEMS.find(x=>x.id===sel[cur]);await run(()=>cur==='support'?runSupport(m):runInvoice(m))}}catch(e){}
  T.busy=false;await sleep(500);tourGo(T.i+1)}
+Object.assign(IC,{max:'<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>',min:'<path d="M8 3v3a2 2 0 0 1-2 2H3M16 3v3a2 2 0 0 0 2 2h3M8 21v-3a2 2 0 0 0-2-2H3M16 21v-3a2 2 0 0 1 2-2h3"/>'});
+{const fb=$('fsBtn');const can=document.fullscreenEnabled||document.documentElement.requestFullscreen;
+ const lab=()=>{fb.innerHTML=document.fullscreenElement?ic('min',14)+'Exit full screen':ic('max',14)+'Present'};
+ if(can){fb.hidden=false;lab();fb.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){fb.hidden=true}};document.addEventListener('fullscreenchange',lab)}}
 $('tourBtn').innerHTML=ic('play',14)+'Take the tour';$('tourBtn').onclick=tourStart;
 function setTheme(t){try{localStorage.setItem('theme',t)}catch(e){}if(t==='auto')delete document.documentElement.dataset.ui;else document.documentElement.dataset.ui=t;document.querySelectorAll('.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t))}
 document.querySelectorAll('.theme button').forEach(b=>{b.innerHTML=ic({light:'sun',dark:'moon',auto:'monitor'}[b.dataset.th],16);b.onclick=()=>setTheme(b.dataset.th)});
