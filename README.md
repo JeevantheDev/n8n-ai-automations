@@ -16,6 +16,8 @@
 
 An interactive version of all three workflows, with a guided tour. It runs in replay mode with recorded AI responses, or live if you add your own Claude API key (kept only in your browser tab). The page source is `docs/index.html`.
 
+**Deploy on Netlify (live AI for every visitor):** import this repo in Netlify. `netlify.toml` publishes `docs/` and deploys `netlify/functions/claude.mjs` at `/api/claude`, a small proxy that keeps the Claude API key on the server. Set `ANTHROPIC_API_KEY` in Site settings > Environment variables. Optional: `RUNS_PER_HOUR` (default 30 per visitor) and `CLAUDE_MODEL` (default `claude-haiku-5-5`). The proxy only accepts calls from the site itself. On GitHub Pages, without the function, the page falls back to replay mode.
+
 **Connect Google (optional, full end to end):** set `GCID` in `docs/index.html` to a Google OAuth Web client ID. Visitors can then sign in with Google, and the page reads their Gmail (label `Support` / `Invoices`), saves real reply drafts, adds labels, and exports the run log to a real Google Sheet. Scopes used: `gmail.modify`, `drive.file`.
 
 | # | Project | Stack | Shows clients |
