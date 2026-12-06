@@ -1,10 +1,20 @@
-# n8n AI Portfolio: 3 Working Automations
+# Inbox Autopilot: 3 n8n AI Workflows
+
+**The problem:** a small software business runs on one inbox. New leads, support questions and supplier invoices all land there, and the founder loses 2 to 3 hours a day sorting them. These three workflows each take one stream, and a person only sees what needs a decision.
+
+| Stream | Workflow | What a person still does |
+|---|---|---|
+| Sales | Lead qualifier scores every enquiry | Replies to hot leads first |
+| Support | Inbox triage drafts answers from the help docs | Reviews and sends drafts, handles what the docs do not cover |
+| Finance | Invoice checker reads each PDF and checks the math | Looks only at flagged invoices |
+
+![Support workflow in n8n](docs/n8n-support.jpg)
 
 | # | Project | Stack | Shows clients |
 |---|---------|-------|---------------|
-| 1 | AI Lead Qualifier | Webhook, Claude Haiku, Google Sheets, Slack | Structured AI output, validation, no lead ever dropped |
-| 2 | Support Inbox Triage with RAG | Gmail, Gemini Embedding, Supabase pgvector, Claude, Slack | RAG with a "don't guess" guardrail, human handoff |
-| 3 | Invoice Extraction | Gmail, Claude (reads PDFs directly), Sheets, Slack | AI extraction checked by code, review queue |
+| 1 | AI Lead Qualifier | Webhook, Claude Haiku, Google Sheets, Gmail alert | Structured AI output, validation, no lead ever dropped |
+| 2 | Support Inbox Triage with RAG | Gmail, Gemini Embedding, Supabase pgvector, Claude, Gmail alert | RAG with a "don't guess" guardrail, human handoff |
+| 3 | Invoice Extraction | Gmail, Claude (reads PDFs directly), Sheets, Gmail alert | AI extraction checked by code, review queue |
 
 Every Claude call uses a plain HTTP Request node, so the prompt and payload are visible on screen. Claude calls retry 3 times on failure.
 
@@ -31,7 +41,9 @@ Create these in n8n under **Credentials > Add credential**. Paste keys there onl
 
 After importing, open each red node and select its credential.
 
-**Slack:** create an Incoming Webhook (api.slack.com/apps > Incoming Webhooks) and replace `https://hooks.slack.com/services/REPLACE_ME` in every Slack node.
+**Alerts (free, no Slack):** alert nodes send an email to `you+alerts@gmail.com`. Replace it with your own address plus `+alerts`, then add a Gmail filter for that address that applies an "Alerts" label and stars it. Swap these nodes for Slack or Teams later if a client uses them.
+
+**Gmail aliases:** send support mail to `you+support@gmail.com` and invoices to `you+invoices@gmail.com`, with filters that label them Support and Invoices. Then set each Gmail trigger's search to `label:support` or `label:invoices`, so the workflows never touch personal mail.
 **Sheets:** replace `REPLACE_WITH_GOOGLE_SHEET_ID` with the ID from your sheet URL.
 
 ---
@@ -45,7 +57,7 @@ After importing, open each red node and select its credential.
 
 **Loom (2 min):**
 1. Problem: "Inbound leads sit for hours and nobody knows which ones matter."
-2. Run the script and show the Sheet filling in and the Slack alert for the hot lead only.
+2. Run the script and show the Sheet filling in and the alert email for the hot lead only.
 3. Open the Claude node: the prompt says never invent a budget or timeline.
 4. Point out the guardrails: a bad email or unreadable AI output goes to `needs_review`, so leads are never lost.
 5. Result: "Every lead scored and routed in under 10 seconds."
@@ -62,8 +74,8 @@ After importing, open each red node and select its credential.
 **Loom (3 min):**
 1. Problem: "Support teams answer the same questions all day, and AI bots make up policies."
 2. Email 1: show the draft reply in the same Gmail thread, citing the refund doc. A human still clicks send.
-3. Email 2: show the draft plus the Slack escalation for an angry customer.
-4. Email 3 (the GDPR question): no draft, Slack says "needs a human". The docs don't cover it, so it doesn't guess.
+3. Email 2: show the draft plus the escalation alert for an angry customer.
+4. Email 3 (the GDPR question): no draft, an alert says "needs a human". The docs don't cover it, so it doesn't guess.
 5. Show the guardrail code: similarity under 0.6 or no retrieved docs means no draft, whatever the model says.
 
 ## Project 3: Invoice Extraction
@@ -73,7 +85,7 @@ After importing, open each red node and select its credential.
 
 **Test:** email the two sample PDFs to the connected Gmail, as separate emails.
 - `sample-invoice-valid.pdf` (total 939.60) goes to the `Invoices` tab.
-- `sample-invoice-wrong-total.pdf` (says 1012.40, but 870 + 69.60 = 939.60) goes to `Review` with a Slack alert.
+- `sample-invoice-wrong-total.pdf` (says 1012.40, but 870 + 69.60 = 939.60) goes to `Review` with an alert email.
 
 **Loom (2 min):**
 1. Problem: "Someone types invoices into a spreadsheet by hand, and mistakes slip through."
@@ -83,6 +95,7 @@ After importing, open each red node and select its credential.
 ---
 
 ## Notes
+- Each workflow has sticky notes on the canvas explaining every section. Screenshots of all three are in `docs/`.
 - Model: `claude-haiku-5-5`. To change it, edit `model:` in the Code node before each Claude call.
 - Gemini embedding model: `gemini-embedding-001` (768 dims). If AI Studio lists a newer one, change it in both embed nodes, re-run the ingest and keep 768 dims.
 - Free Gemini tier data may be used by Google to improve its products, so use sample data only.

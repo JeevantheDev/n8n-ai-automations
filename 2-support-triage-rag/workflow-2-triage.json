@@ -17,7 +17,7 @@
         },
         "options": {}
       },
-      "id": "dc2443ea-08e2-43b6-9f33-e814d7483af2",
+      "id": "56dcdc6e-5b35-43e1-ab13-6eb2519d38c4",
       "name": "New Support Email",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
@@ -31,7 +31,7 @@
         "jsCode": "\nconst from = ($json.from && $json.from.value && $json.from.value[0]) || {};\nconst body = ($json.text || $json.textPlain || '').slice(0, 4000);\nreturn { json: {\n  messageId: $json.id, threadId: $json.threadId,\n  fromEmail: from.address || '', fromName: from.name || '',\n  subject: $json.subject || '(no subject)', body,\n  embedText: `${$json.subject || ''}\\n${body}`,\n} };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "8228da3c-e24c-4bf0-b964-3ef3f3fd5102",
+      "id": "d03f1333-d11e-4c7b-b8ae-68bba571871c",
       "name": "Prep Email",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -51,7 +51,7 @@
         "jsonBody": "={{ JSON.stringify({ model: 'models/gemini-embedding-001', taskType: 'RETRIEVAL_QUERY', outputDimensionality: 768, content: { parts: [{ text: $json.embedText }] } }) }}",
         "options": {}
       },
-      "id": "71d324bb-e710-4a25-9037-d49b168896d6",
+      "id": "d581d005-60cb-4441-aac1-ad06f10d6585",
       "name": "Gemini: Embed Question",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -68,7 +68,7 @@
         "jsCode": "\nreturn { json: { embedding: '[' + $json.embedding.values.join(',') + ']' } };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "3672d7d2-f19f-4e61-ba01-b7206a589239",
+      "id": "1f8eb225-cdef-4c6a-8969-e0475539693d",
       "name": "Query Vector",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -85,7 +85,7 @@
           "queryReplacement": "={{ [$json.embedding] }}"
         }
       },
-      "id": "100bbd9b-7b04-411d-a649-adcdf80c44f1",
+      "id": "a3dcf94c-0657-4aff-81b3-0b5ef93d810e",
       "name": "Search Help Docs",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
@@ -99,7 +99,7 @@
         "jsCode": "\nconst email = $('Prep Email').item.json;\nconst matches = $json.matches || [];\nconst MIN_SIMILARITY = 0.6;\nconst good = matches.filter(m => m.similarity >= MIN_SIMILARITY);\nconst context = good.map((m, i) => `[${i + 1}] ${m.title}: ${m.content}`).join('\\n');\n\nconst system = `You triage customer support emails and draft replies.\nAnswer ONLY from the help docs provided. If the docs do not answer the question, set answerable to false and reply to \"\".\nReturn ONLY JSON with keys: category (\"billing\" | \"account\" | \"how_to\" | \"bug\" | \"other\"),\nurgency (\"low\" | \"medium\" | \"high\"), sentiment (\"positive\" | \"neutral\" | \"angry\"),\nanswerable (boolean), reply (string, plain text, friendly, under 120 words, signed \"Support Team\"),\nsources (array of doc titles you used).`;\n\nreturn { json: { ...email, retrieved: good.map(m => m.title), claudeRequest: {\n  model: 'claude-haiku-5-5',\n  max_tokens: 2000,\n  system,\n  messages: [{ role: 'user', content: `HELP DOCS:\\n${context || '(no relevant docs found)'}\\n\\nEMAIL FROM ${email.fromName} <${email.fromEmail}>\\nSubject: ${email.subject}\\n\\n${email.body}` }],\n} } };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "1c79f656-10be-4561-ba47-ae8e74c4bde6",
+      "id": "8b391330-f3d4-42e1-b53a-f59ba53ec55c",
       "name": "Build Claude Request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -130,7 +130,7 @@
           "timeout": 60000
         }
       },
-      "id": "824f98db-b5a1-4450-a499-c671018e3890",
+      "id": "1a2af469-4156-4428-8d6f-4b902d9d5377",
       "name": "Claude: Triage and Draft",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -147,13 +147,77 @@
         "jsCode": "\nconst email = $('Build Claude Request').item.json;\nconst raw = ($json.content || []).filter(c => c.type === 'text').map(c => c.text).join('');\nlet ai = null;\ntry { ai = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) {}\n\nconst res = {\n  threadId: email.threadId, fromEmail: email.fromEmail, fromName: email.fromName, subject: email.subject,\n  category: (ai && ai.category) || 'other',\n  urgency: (ai && ai.urgency) || 'high',\n  sentiment: (ai && ai.sentiment) || 'neutral',\n  // Guardrail: no retrieved docs means no draft, whatever the model says\n  answerable: !!(ai && ai.answerable && email.retrieved.length > 0 && ai.reply),\n  reply: (ai && ai.reply) || '',\n  sources: ((ai && ai.sources) || []).join(', '),\n};\nres.needs_human = !res.answerable;\nres.escalate = res.urgency === 'high' || res.sentiment === 'angry';\nreturn { json: res };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "69b8ac9a-ec38-42fb-98df-28f1d49d61bd",
+      "id": "77d6df42-9bf8-401f-9475-de5faea61dec",
       "name": "Parse and Guard",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         1540,
         300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Trigger\nPolls Gmail every minute for unread support mail.",
+        "width": 460,
+        "height": 340,
+        "color": 7
+      },
+      "id": "9034a046-384c-4854-b393-517ca1e2c011",
+      "name": "Note 6c894d",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Retrieval (RAG)\nEmbeds the question with Gemini, pulls top 3 help docs from Supabase pgvector. Docs under 0.6 similarity are dropped.",
+        "width": 680,
+        "height": 340,
+        "color": 5
+      },
+      "id": "6ebe6347-660e-42ee-8175-d09956980aca",
+      "name": "Note 006810",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        420,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Draft\nClaude answers ONLY from the retrieved docs and returns JSON.",
+        "width": 440,
+        "height": 340,
+        "color": 6
+      },
+      "id": "56a99c51-6a54-4be2-9e95-9e6968c7f1cd",
+      "name": "Note 06e515",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Guardrail + route\nNo docs or not answerable = no draft, a human gets it. Nothing is sent automatically: replies land as Gmail drafts.\nAngry or urgent mail is escalated.",
+        "width": 680,
+        "height": 720,
+        "color": 4
+      },
+      "id": "b0167a7a-2860-4df5-a277-978e8e70aaab",
+      "name": "Note e5ace1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        -60
       ]
     },
     {
@@ -166,7 +230,7 @@
           },
           "conditions": [
             {
-              "id": "0b328a7c-f9e5-42fa-894e-e51006754fae",
+              "id": "d637dab3-74cf-4bd4-890f-ceb35004a1e8",
               "leftValue": "={{ $json.answerable }}",
               "rightValue": true,
               "operator": {
@@ -180,7 +244,7 @@
         },
         "options": {}
       },
-      "id": "8e233ab8-9782-41a8-bed7-f1ae65703c46",
+      "id": "6b61a378-688f-4765-906a-50e0d569ff5e",
       "name": "Answerable?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
@@ -200,7 +264,7 @@
           "sendTo": "={{ $json.fromEmail }}"
         }
       },
-      "id": "10ba358c-c19f-4056-bb13-c8f950ffd494",
+      "id": "979e637a-65b1-4e91-9560-06b4d10be4c5",
       "name": "Gmail: Create Draft Reply",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -211,17 +275,18 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://hooks.slack.com/services/REPLACE_ME",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ text: `\ud83d\ude4b Needs a human: \"${$json.subject}\" from ${$json.fromEmail} (${$json.category}). Docs do not cover it.` }) }}",
-        "options": {}
+        "sendTo": "you+alerts@gmail.com",
+        "subject": "={{ (`Needs a human: \"${$json.subject}\" from ${$json.fromEmail} (${$json.category}). Docs do not cover it.`).split('\\n')[0].slice(0, 120) }}",
+        "emailType": "text",
+        "message": "={{ `Needs a human: \"${$json.subject}\" from ${$json.fromEmail} (${$json.category}). Docs do not cover it.` }}",
+        "options": {
+          "appendAttribution": false
+        }
       },
-      "id": "4c5daee7-333c-4c94-b22e-8a281d9d0167",
-      "name": "Slack: Needs Human",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "id": "fe1fbb63-d736-4ab8-a1ef-abbfcf62e453",
+      "name": "Email Alert: Needs Human",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
       "position": [
         1980,
         300
@@ -237,7 +302,7 @@
           },
           "conditions": [
             {
-              "id": "fb5a9352-84e4-4255-af0a-1c7ddfe6de2c",
+              "id": "6e05991b-9da9-4c4a-af80-1430ceaf9a4b",
               "leftValue": "={{ $json.escalate }}",
               "rightValue": true,
               "operator": {
@@ -251,7 +316,7 @@
         },
         "options": {}
       },
-      "id": "67dc0415-fede-4c4b-bd73-c45b79bc36dd",
+      "id": "3df8ac07-3863-4dad-87d0-7741282c4d56",
       "name": "Urgent or Angry?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
@@ -262,17 +327,18 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://hooks.slack.com/services/REPLACE_ME",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ text: `\ud83d\udea8 ${$json.urgency} urgency / ${$json.sentiment}: \"${$json.subject}\" from ${$json.fromEmail}` }) }}",
-        "options": {}
+        "sendTo": "you+alerts@gmail.com",
+        "subject": "={{ (`Escalation: ${$json.urgency} urgency / ${$json.sentiment}: \"${$json.subject}\" from ${$json.fromEmail}`).split('\\n')[0].slice(0, 120) }}",
+        "emailType": "text",
+        "message": "={{ `Escalation: ${$json.urgency} urgency / ${$json.sentiment}: \"${$json.subject}\" from ${$json.fromEmail}` }}",
+        "options": {
+          "appendAttribution": false
+        }
       },
-      "id": "3095c53e-bdad-4d1e-b014-c7392ce53ead",
-      "name": "Slack: Escalation",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "id": "586cf278-9325-4098-8d2d-d8442d041562",
+      "name": "Email Alert: Escalation",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
       "position": [
         1980,
         460
@@ -384,7 +450,7 @@
         ],
         [
           {
-            "node": "Slack: Needs Human",
+            "node": "Email Alert: Needs Human",
             "type": "main",
             "index": 0
           }
@@ -395,7 +461,7 @@
       "main": [
         [
           {
-            "node": "Slack: Escalation",
+            "node": "Email Alert: Escalation",
             "type": "main",
             "index": 0
           }

@@ -8,7 +8,7 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "id": "364d09c2-26ea-41f7-b029-071af192d038",
+      "id": "0fa20c77-79bf-4a33-a9d7-816cbdb2b492",
       "name": "Lead Form Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -16,14 +16,14 @@
         0,
         300
       ],
-      "webhookId": "3025cb4b-062b-4633-9a94-bfe3bb63b679"
+      "webhookId": "5b5c16e8-3f51-4a50-a6fe-f95f5861b81a"
     },
     {
       "parameters": {
         "jsCode": "\nconst b = $json.body || $json;\nconst lead = {\n  name: (b.name || '').trim(),\n  email: (b.email || '').trim().toLowerCase(),\n  company: (b.company || '').trim(),\n  message: (b.message || '').trim(),\n  received_at: new Date().toISOString(),\n};\nlead.valid_email = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(lead.email);\n\nconst system = `You qualify inbound B2B leads for a software agency.\nReturn ONLY a JSON object, no prose, with these keys:\nscore (0-100 integer), tier (\"hot\" | \"warm\" | \"cold\"),\nbudget (string or null), timeline (string or null), intent (one short sentence),\nmissing_info (array of strings), reply_draft (3-4 sentence friendly reply).\nRules: never invent a budget or timeline. If not stated, use null and list it in missing_info.\nhot = clear need + budget or timeline stated. cold = spam, vague, or no real project.`;\n\nlead.claudeRequest = {\n  model: 'claude-haiku-5-5',\n  max_tokens: 2000,\n  system,\n  messages: [{ role: 'user', content: `Name: ${lead.name}\\nCompany: ${lead.company}\\nEmail: ${lead.email}\\nMessage: ${lead.message}` }],\n};\nreturn { json: lead };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "e3634b2a-75a5-4ed1-a777-1f59d2f365e6",
+      "id": "f64342dd-43b4-43d8-b7a1-f551509ffa32",
       "name": "Normalize Lead",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -54,7 +54,7 @@
           "timeout": 60000
         }
       },
-      "id": "131d4b37-9842-49de-951a-73480ad6b3a3",
+      "id": "c037b41a-7e7e-425a-91d9-960f3f1e00c7",
       "name": "Claude: Score Lead",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -71,7 +71,7 @@
         "jsCode": "\nconst lead = $('Normalize Lead').item.json;\nconst raw = ($json.content || []).filter(c => c.type === 'text').map(c => c.text).join('');\nlet ai;\ntry {\n  ai = JSON.parse(raw.replace(/```json|```/g, '').trim());\n} catch (e) {\n  ai = null;\n}\n\nconst out = {\n  received_at: lead.received_at,\n  name: lead.name,\n  email: lead.email,\n  company: lead.company,\n  message: lead.message,\n};\n\nif (!ai || !lead.valid_email) {\n  // Never drop a lead: anything we cannot trust goes to a human\n  Object.assign(out, { score: 0, tier: 'needs_review', budget: '', timeline: '',\n    intent: '', missing_info: !lead.valid_email ? 'invalid email' : 'AI output unreadable', reply_draft: '' });\n} else {\n  Object.assign(out, {\n    score: Math.max(0, Math.min(100, parseInt(ai.score, 10) || 0)),\n    tier: ['hot', 'warm', 'cold'].includes(ai.tier) ? ai.tier : 'needs_review',\n    budget: ai.budget || '',\n    timeline: ai.timeline || '',\n    intent: ai.intent || '',\n    missing_info: (ai.missing_info || []).join(', '),\n    reply_draft: ai.reply_draft || '',\n  });\n}\nout.is_hot = out.tier === 'hot';\nreturn { json: out };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "5042b935-25c9-4ee6-a59c-50b8c04cdba7",
+      "id": "ba018cf1-bf84-4c50-9a58-ab8796be4873",
       "name": "Parse and Validate",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -99,7 +99,7 @@
         },
         "options": {}
       },
-      "id": "b58e41ff-0ec3-4b75-bbd2-b6c57a7b0f9e",
+      "id": "5ce24a1e-f7a5-4c0d-94b7-68db8eb20ae7",
       "name": "Log to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -118,7 +118,7 @@
           },
           "conditions": [
             {
-              "id": "0ea7dc82-7cb2-4f0d-bd66-849efdef5e73",
+              "id": "c08f7807-49cd-4442-9205-5ce7a753c3a1",
               "leftValue": "={{ $json.is_hot }}",
               "rightValue": true,
               "operator": {
@@ -132,7 +132,7 @@
         },
         "options": {}
       },
-      "id": "1a82fcc9-b7e0-4b08-8fe1-9d286aadc79f",
+      "id": "e7fae6b3-b380-4c10-a7de-087ed99103fa",
       "name": "Hot Lead?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
@@ -143,20 +143,69 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://hooks.slack.com/services/REPLACE_ME",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ text: `\ud83d\udd25 Hot lead (${$json.score}/100): ${$json.name} at ${$json.company}\\n${$json.intent}\\nBudget: ${$json.budget || 'n/a'} | Timeline: ${$json.timeline || 'n/a'}\\nEmail: ${$json.email}` }) }}",
-        "options": {}
+        "sendTo": "you+alerts@gmail.com",
+        "subject": "={{ (`Hot lead (${$json.score}/100): ${$json.name} at ${$json.company}\\n${$json.intent}\\nBudget: ${$json.budget || 'n/a'} | Timeline: ${$json.timeline || 'n/a'}\\nEmail: ${$json.email}`).split('\\n')[0].slice(0, 120) }}",
+        "emailType": "text",
+        "message": "={{ `Hot lead (${$json.score}/100): ${$json.name} at ${$json.company}\\n${$json.intent}\\nBudget: ${$json.budget || 'n/a'} | Timeline: ${$json.timeline || 'n/a'}\\nEmail: ${$json.email}` }}",
+        "options": {
+          "appendAttribution": false
+        }
       },
-      "id": "a1747f13-2b04-440d-852c-baad6c919106",
-      "name": "Slack: Hot Lead Alert",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "id": "efe94dcb-36e3-40b4-bc56-8bb1af0b73d3",
+      "name": "Email Alert: Hot Lead",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
       "position": [
         1120,
         280
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Intake\nWebsite form posts here. Email is validated before any AI call, so junk never costs tokens.",
+        "width": 460,
+        "height": 380,
+        "color": 7
+      },
+      "id": "db2507e1-418e-4d4a-ad1c-b92c6300926f",
+      "name": "Note 884189",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. AI scoring\nClaude returns strict JSON. Prompt rule: never invent a budget or timeline.\n\nRetries 3x on API errors.",
+        "width": 440,
+        "height": 380,
+        "color": 6
+      },
+      "id": "94109491-ec78-4cec-8e9e-a83a6c0cc3e9",
+      "name": "Note 09505c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        420,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Route\nEvery lead is logged. Bad email or unreadable AI output becomes needs_review, so no lead is ever dropped. Only hot leads alert the team.",
+        "width": 480,
+        "height": 660,
+        "color": 4
+      },
+      "id": "094b1dc5-e7be-4dcb-95bb-c47edac221d5",
+      "name": "Note d5a0fc",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        860,
+        -20
       ]
     },
     {
@@ -165,7 +214,7 @@
         "responseBody": "={{ JSON.stringify({ ok: true, tier: $json.tier, score: $json.score }) }}",
         "options": {}
       },
-      "id": "d2e385d1-bdd7-4fd0-9e47-19d8dd5c675b",
+      "id": "ed566d87-3235-4444-818d-d4c4bff654f7",
       "name": "Respond to Form",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -234,7 +283,7 @@
       "main": [
         [
           {
-            "node": "Slack: Hot Lead Alert",
+            "node": "Email Alert: Hot Lead",
             "type": "main",
             "index": 0
           }
