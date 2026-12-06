@@ -39,6 +39,20 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 .pnav button{min-height:36px;padding:0 14px;border-radius:6px;font-size:13.5px;font-weight:500;cursor:pointer;border:1px solid var(--line);background:var(--panel)}
 .pnav .pri{background:var(--acc);border-color:var(--acc);color:#fff;display:inline-flex;gap:6px;align-items:center}.pnav .pri:disabled{opacity:.6;cursor:wait}
 .pnav .skip{border:0;background:none;color:var(--mute);padding:0 6px}
+.cfm{width:min(460px,92vw)}.cfm .mb{display:flex;gap:14px;padding:20px 22px 8px}
+.cfm .ci{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px}
+.cfm.info .ci{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc)}.cfm.warn .ci{background:light-dark(#fff3d6,#3a2d10);color:light-dark(#9a6200,#ffcf70)}.cfm.danger .ci{background:light-dark(#fdeaea,#3a1919);color:var(--red)}
+.cfm h3{font-size:17px;margin:2px 0 6px}.cfm p{margin:0;font-size:14px;line-height:1.55;color:var(--mute)}
+.cfm ul{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink)}.cfm li{margin:3px 0}
+.cfm .rem{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:var(--mute)}.cfm .rem input{width:auto}
+.cfm .mf .ok.danger{background:var(--red)}
+.toasts{position:fixed;right:18px;bottom:18px;z-index:120;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{pointer-events:auto;display:flex;gap:10px;align-items:center;max-width:min(420px,90vw);padding:11px 14px;border-radius:10px;background:var(--ink);color:var(--panel);font-size:13.5px;box-shadow:0 10px 30px rgb(0 0 0 / .25);animation:rise .3s both}
+.toast.err{background:var(--red);color:#fff}.toast.warn{background:light-dark(#9a6200,#ffcf70);color:light-dark(#fff,#2a1d00)}
+.toast button{border:0;background:none;color:inherit;opacity:.8;cursor:pointer;font-size:13px;text-decoration:underline}
+.errcard{display:flex;gap:12px;align-items:flex-start;padding:4px 0}.errcard .ci{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:light-dark(#fdeaea,#3a1919);color:var(--red)}
+.errcard h3{font-size:16px;margin:0 0 4px}.errcard p{margin:0;font-size:13.5px;color:var(--mute)}
+.ferr{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--red)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
@@ -457,7 +471,11 @@ function drawTrigger(){
   <label for="l_company">Company</label><div class="fld">${ic('building',16)}<input id="l_company"></div><label for="l_message">What do you need?</label><div class="fld">${ic('msg',16)}<textarea id="l_message" required></textarea></div>
   <button class="go wide" ${busy||!sample?'disabled':''}>Send enquiry</button></form></div></div><div id="reqBox"></div>`;
   const fill=v=>{for(const k in v)$('l_'+k).value=v[k]};fill(keep);
-  $('lf').onsubmit=e=>{e.preventDefault();run(()=>runLead({name:$('l_name').value,email:$('l_email').value,company:$('l_company').value,message:$('l_message').value}))};
+  $('lf').onsubmit=async e=>{e.preventDefault();const em=$('l_email');const old=document.getElementById('emErr');if(old)old.remove();
+   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.value.trim())){em.setAttribute('aria-invalid','true');em.closest('.fld').insertAdjacentHTML('afterend',`<div class="ferr" id="emErr">${ic('alert',13)}Enter a valid work email, like name@company.com</div>`);em.focus();return}
+   em.removeAttribute('aria-invalid');
+   if(mcp&&!(await confirmBox({title:'Save reply drafts in your Gmail?',body:'For hot and warm leads, the workflow saves a suggested reply as a Gmail draft addressed to the lead. Nothing is sent.',ok:'Send enquiry',remember:'liveLead'})))return;
+   run(()=>runLead({name:$('l_name').value,email:em.value,company:$('l_company').value,message:$('l_message').value}))};
   t.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>{if(busy)return;leadSel=+b.dataset.fill;drawTrigger();$('reqBox').innerHTML='';fill(LEADS[leadSel].v)});
   $('rstLead').onclick=()=>{if(busy)return;leadSel=null;leadClear=true;resetRun();drawTrigger()};
   return}
@@ -472,8 +490,8 @@ function drawTrigger(){
   <div class="mhead">${ic('inbox',16)}<b>${isSup?'Support':'Invoices'}</b><span class="note" id="lsub"></span><button type="button" class="rst" id="rstMail">${ic('reset',13)} Reset</button></div>
   <div class="list mlist" id="lst"></div><div id="pv"></div></div>
   ${mcp?`<details><summary>Use your own emails</summary><p class="note">Emails with the Gmail label <b>${isSup?'Support':'Invoices'}</b> appear here, tagged Gmail. Easiest setup: a Gmail filter that labels mail sent to <b>yourname+${isSup?'support':'invoices'}@gmail.com</b>.</p><button class="chip" id="mkLabels" type="button">Create the Support and Invoices labels</button> <span class="note" id="mkMsg"></span></details>`:''}`;
-  const mk=$('mkLabels');if(mk)mk.onclick=async()=>{mk.disabled=true;try{await labelId('Support');await labelId('Invoices');$('mkMsg').textContent='Done. Labels are in Gmail.'}catch(e){$('mkMsg').textContent='Could not create: '+(e.message||e.code)}mk.disabled=false};
-  $('rstMail').onclick=()=>{if(busy)return;CUR_ITEMS.forEach(x=>delete RES[x.id]);sel[cur]=null;resetRun();pvFor=null;drawTrigger()};
+  const mk=$('mkLabels');if(mk)mk.onclick=async()=>{if(!(await confirmBox({title:'Create Gmail labels?',body:'Two labels will be added to your Gmail. Existing labels and emails are not changed.',list:['Support','Invoices'],ok:'Create labels'})))return;mk.disabled=true;try{await labelId('Support');await labelId('Invoices');$('mkMsg').textContent='Done. Labels are in Gmail.';toast('Support and Invoices labels created')}catch(e){$('mkMsg').textContent='Could not create: '+(e.message||e.code);toast('Could not create the labels','err')}mk.disabled=false};
+  $('rstMail').onclick=async()=>{if(busy)return;if(CUR_ITEMS.some(x=>RES[x.id])&&!(await confirmBox({title:'Reset this inbox view?',body:'AI results shown on these emails will be cleared from the screen. Drafts and labels already saved in Gmail stay as they are.',ok:'Reset',tone:'warn'})))return;CUR_ITEMS.forEach(x=>delete RES[x.id]);sel[cur]=null;resetRun();pvFor=null;drawTrigger()};
   pvFor=null}
  $('lsub').innerHTML=mcp?`<span class="live">Live</span>${checked?` · ${new Date(checked).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`:''}`:'Sample inbox';
  const lbls=m=>(RES[m.id]?.labels||[]).map(l=>`<span class="lb ${/review|human|urgent/i.test(l)?'warn':'ai'}">${ic('tagi',11)}${esc(l)}</span>`).join('');
@@ -484,6 +502,22 @@ function drawTrigger(){
  const rb=$('runBtn');if(rb)rb.disabled=busy||!sample;
 }
 let sel={},pvFor=null,CUR_ITEMS=[];
+function confirmBox({title,body,list,ok='Continue',tone='info',remember}){
+ if(remember){try{if(localStorage.getItem('skip:'+remember))return Promise.resolve(true)}catch(e){}}
+ return new Promise(res=>{const prevFocus=document.activeElement;
+  document.body.insertAdjacentHTML('beforeend',`<div class="veil dim" id="cv2"></div><div class="mdl cfm ${tone}" id="cm" role="alertdialog" aria-modal="true" aria-labelledby="cmT" aria-describedby="cmB"><div class="mb"><i class="ci">${ic(tone==='danger'?'alert':tone==='warn'?'alert':'info',20)}</i><div><h3 id="cmT"></h3><p id="cmB"></p>${list?'<ul id="cmL"></ul>':''}${remember?'<label class="rem"><input type="checkbox" id="cmR"> Don\'t ask me again</label>':''}</div></div><div class="mf"><button id="cmC" type="button">Cancel</button><button class="go ok ${tone==='danger'?'danger':''}" id="cmO" type="button"></button></div></div>`);
+  $('cmT').textContent=title;$('cmB').textContent=body;$('cmO').textContent=ok;if(list)list.forEach(t=>{const li=document.createElement('li');li.textContent=t;$('cmL').appendChild(li)});
+  const done=v=>{if(v&&remember&&$('cmR')&&$('cmR').checked){try{localStorage.setItem('skip:'+remember,'1')}catch(e){}}['cv2','cm'].forEach(i=>{const e=$(i);if(e)e.remove()});document.removeEventListener('keydown',kd);if(prevFocus&&prevFocus.focus)prevFocus.focus();res(v)};
+  const kd=e=>{if(e.key==='Escape')done(false);else if(e.key==='Tab'){const f=[$('cmC'),$('cmO')];if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[1].focus()}else if(!e.shiftKey&&document.activeElement===f[1]){e.preventDefault();f[0].focus()}}};
+  document.addEventListener('keydown',kd);$('cmC').onclick=()=>done(false);$('cv2').onclick=()=>done(false);$('cmO').onclick=()=>done(true);$('cmO').focus()})}
+function toast(msg,type='ok',action){let box=document.querySelector('.toasts');if(!box){box=document.createElement('div');box.className='toasts';box.setAttribute('aria-live','polite');document.body.appendChild(box)}
+ const t=document.createElement('div');t.className='toast '+(type==='ok'?'':type);t.innerHTML=ic(type==='ok'?'check':type==='err'?'alert':'info',16)+'<span></span>';t.querySelector('span').textContent=msg;
+ if(action){const b=document.createElement('button');b.textContent=action[0];b.onclick=()=>{t.remove();action[1]()};t.appendChild(b)}
+ box.appendChild(t);setTimeout(()=>{t.style.transition='opacity .3s';t.style.opacity='0';setTimeout(()=>t.remove(),300)},type==='err'?7000:3500)}
+async function guardRun(m,isSup){
+ if(!m.demo&&mcp){const okk=await confirmBox(isSup?{title:'Run on this Gmail email?',body:'The workflow will act on your real inbox. Nothing is sent to the customer.',list:['Saves an AI-written reply as a draft in the same thread','Adds labels such as AI/Draft ready or AI/Urgent'],ok:'Run workflow',remember:'liveSup'}:{title:'Check this Gmail invoice?',body:'The workflow reads the PDF attachment from your real inbox.',list:['Adds the label AI/Invoice OK or AI/Invoice review'],ok:'Check invoice',remember:'liveInv'});if(!okk)return}
+ run(()=>isSup?runSupport(m):runInvoice(m))}
+addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
 function openPv(m,isSup){const src=document.querySelector('#pv .body');if(!src)return;
  const c=src.cloneNode(true);c.querySelectorAll('[data-exp]').forEach(x=>x.remove());
  const oc=src.querySelectorAll('canvas'),nc=c.querySelectorAll('canvas');nc.forEach((cv,i)=>{cv.width=oc[i].width;cv.height=oc[i].height;cv.getContext('2d').drawImage(oc[i],0,0)});
@@ -492,14 +526,14 @@ function openPv(m,isSup){const src=document.querySelector('#pv .body');if(!src)r
  const close=()=>{['mv','md'].forEach(i=>{const e=$(i);if(e)e.remove()});document.removeEventListener('keydown',esc2)};
  const esc2=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',esc2);
  $('mv').onclick=close;$('mdX').onclick=close;$('mdC').onclick=close;
- $('mdR').onclick=()=>{close();run(()=>isSup?runSupport(m):runInvoice(m))};$('mdX').focus()}
+ $('mdR').onclick=()=>{close();guardRun(m,isSup)};$('mdX').focus()}
 async function preview(m,isSup){
  pvFor=cur+m.id;const pv=$('pv');const key=pvFor;const R2=RES[m.id]||{};
  const lab=(R2.labels||[]).map(l=>`<span class="lb ${/review|human|urgent/i.test(l)?'warn':'ai'}">${ic('tagi',11)}${esc(l)}</span>`).join('');
  const head=(name,from,subj,date)=>`<button class="xbtn" type="button" data-exp aria-label="Expand preview" title="Expand">${ic('max',15)}</button><h3>${esc(subj)}</h3><div>${lab}</div><div class="from">${av(name||from,36)}<div><b>${esc(name||from)}</b> <span class="note">&lt;${esc(from)}&gt;</span><div class="note">to Kite Labs · ${esc(date||'')}</div></div></div>`;
  const after=()=>(!R2.labels?`<div class="hint">${ic('spark',16)}${isSup?'Run the workflow and the AI draft reply and Gmail labels appear here.':'Run the workflow and the AI check result appears here.'}</div>`:'')+(R2.draft?`<div class="draft"><div class="dh">${ic('reply',15)}<b>Draft</b><span class="note">reply written by AI, waiting for review</span></div><div class="mail">${esc(R2.draft)}</div></div>`:'')+(R2.banner?`<div class="banner ${R2.ok?'ok':'no'}">${ic(R2.ok?'check':'shield',16)}${esc(R2.banner)}</div>`:'');
  const runBtn=`<button class="go" style="width:100%;min-height:44px" id="runBtn" ${busy||!sample?'disabled':''}>${ic('spark',16)} Run workflow on this ${isSup?'email':'invoice'}</button>`;
- const bind=()=>{$('runBtn').onclick=()=>run(()=>isSup?runSupport(m):runInvoice(m));const x=pv.querySelector('[data-exp]');if(x)x.onclick=()=>openPv(m,isSup)};
+ const bind=()=>{$('runBtn').onclick=()=>guardRun(m,isSup);const x=pv.querySelector('[data-exp]');if(x)x.onclick=()=>openPv(m,isSup)};
  const attCard=f=>`<div class="att">${ic('pdf',22)}<div><b>${esc(f)}</b><span>PDF attachment</span></div></div>`;
  if(m.demo){pv.innerHTML=`<div class="rp"><div class="body">${head(m.name,m.sender,m.subject,m.date)}${isSup?`<div class="mail">${esc(m.body)}</div>`:`<div class="mail" style="margin-bottom:6px">${esc(m.snippet)}</div>${attCard(m.att)}<div class="doc">${esc(m.text)}</div>`}${after()}</div><div class="foot">${runBtn}</div></div>`;bind();return}
  pv.innerHTML=`<div class="rp"><div class="body">${head(m.name,m.sender,m.subject,'')}<p class="note">Loading…</p></div></div>`;
@@ -538,10 +572,12 @@ async function run(fn){
  try{const html=await fn();const r=$('res');r.classList.remove('anim');void r.offsetWidth;r.classList.add('anim');
   r.innerHTML=html+`<div class="acts">${dl?`<button class="btn2" id="dlJson">${ic('download',16)} Download AI response</button>`:''}<button class="btn2" id="cpJson">${ic('copy',16)} Copy JSON</button></div><p class="note">Finished in ${((performance.now()-t0)/1000).toFixed(1)}s</p>`;
   const blob=()=>JSON.stringify(LAST,null,2);
-  if($('dlJson'))$('dlJson').onclick=async()=>{try{await dl.save({filename:`${cur}-ai-response-${Date.now()}.json`,data:blob()})}catch(e){}};
-  $('cpJson').onclick=async()=>{try{await navigator.clipboard.writeText(blob());$('cpJson').innerHTML=ic('check',16)+' Copied'}catch(e){$('cpJson').textContent='Copy blocked'}};
+  if($('dlJson'))$('dlJson').onclick=async()=>{try{await dl.save({filename:`${cur}-ai-response-${Date.now()}.json`,data:blob()});toast('AI response downloaded')}catch(e){toast('Download was blocked or cancelled','warn')}};
+  $('cpJson').onclick=async()=>{try{await navigator.clipboard.writeText(blob());$('cpJson').innerHTML=ic('check',16)+' Copied';toast('JSON copied to clipboard')}catch(e){toast('Copy was blocked by the browser','warn')}};
   addLog();}
- catch(e){$('res').innerHTML=`<p class="bad">Run failed: ${esc(e.message||e.code||e)}</p>`}
+ catch(e){const msg=e.message||e.code||String(e);const rl=/rate|limit|429/i.test(msg),na=/not available|not_granted/i.test(msg);
+  $('res').innerHTML=`<div class="errcard"><i class="ci">${ic('alert',18)}</i><div><h3>${rl?'Too many runs right now':na?'AI is not available':'The workflow could not finish'}</h3><p>${esc(msg)}</p><p style="margin-top:6px">${rl?'Wait a minute, then try again.':na?'Open this workspace in Claude, or add an API key.':'Nothing was changed. You can safely try again.'}</p></div></div>`;
+  toast(rl?'Rate limit reached. Try again shortly.':'Run failed: '+msg,'err')}
  busy=false;if(cur!=='lead'){drawTrigger();setTimeout(()=>{const bd=document.querySelector('.rp .body');if(bd)bd.scrollTo({top:bd.scrollHeight,behavior:'smooth'})},60)}else{const b=document.querySelector('#lf .go');if(b)b.disabled=!sample}drawLog()}
 
 async function runLead(v){
@@ -573,12 +609,12 @@ function drawLog(){const L=ls.get('runlog',[]);
  $('extra').innerHTML=`<div class="card log"><div class="hd"><div><h2 style="display:flex;gap:8px;align-items:center">${ic('table',18)} Run log</h2><p class="note" style="margin:4px 0 0">Every run is recorded here. Export it to Google Sheets any time.</p></div>
  <div class="acts" style="margin:0">${drive?`<button class="btn2" id="toSheet">${ic('sheet',16)} Export to Google Sheets</button>`:''}${dl?`<button class="btn2" id="toCsv">${ic('download',16)} CSV</button>`:''}${L.length?`<button class="btn2" id="clrLog">Clear</button>`:''}</div></div>
  ${L.length?`<div class="scroll"><table><tr><th>Time</th><th>Workflow</th><th>Item</th><th>Result</th><th>Detail</th></tr>${L.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.workflow)}</td><td>${esc(r.item)}</td><td>${esc(r.result)}</td><td>${esc(r.detail)}</td></tr>`).join('')}</table></div>`:'<p class="note" style="margin:0">No runs yet.</p>'}<p class="note" id="logMsg"></p></div>`;
- if($('toCsv'))$('toCsv').onclick=async()=>{try{await dl.save({filename:'inbox-autopilot-log.csv',data:csv(L)})}catch(e){}};
- if($('clrLog'))$('clrLog').onclick=()=>{ls.set('runlog',[]);drawLog()};
- if($('toSheet'))$('toSheet').onclick=async()=>{const b=$('toSheet');b.disabled=true;$('logMsg').textContent='Creating the sheet in your Google Drive…';
+ if($('toCsv'))$('toCsv').onclick=async()=>{try{await dl.save({filename:'inbox-autopilot-log.csv',data:csv(L)});toast('Run log downloaded as CSV')}catch(e){toast('Download was blocked or cancelled','warn')}};
+ if($('clrLog'))$('clrLog').onclick=async()=>{if(!(await confirmBox({title:'Clear the run log?',body:`This removes ${L.length===1?'the 1 run':'all '+L.length+' runs'} saved in this browser. You can undo it right after. Google Sheets you already exported are not affected.`,ok:'Clear log',tone:'danger'})))return;const bak=L.slice();ls.set('runlog',[]);drawLog();toast('Run log cleared','ok',['Undo',()=>{ls.set('runlog',bak);drawLog()}])};
+ if($('toSheet'))$('toSheet').onclick=async()=>{if(!L.length){toast('No runs to export yet','warn');return}if(!(await confirmBox({title:'Export to Google Sheets?',body:`A new spreadsheet with ${L.length} row${L.length>1?'s':''} will be created in your Google Drive. Existing files are not changed.`,ok:'Create sheet'})))return;const b=$('toSheet');b.disabled=true;$('logMsg').textContent='Creating the sheet in your Google Drive…';
   try{const r=pl(await drive.callTool('Google Drive','create_file',{title:'Inbox Autopilot run log '+new Date().toLocaleDateString(),textContent:csv(L),contentMimeType:'text/csv'}));
-   const link=JSON.stringify(r).match(/https:\/\/docs\.google\.com\/[^"\\]+/);$('logMsg').innerHTML=link?`Sheet created. <a href="${esc(link[0])}" target="_blank" rel="noopener">Open in Google Sheets</a>`:'Sheet created in your Google Drive.'}
-  catch(e){$('logMsg').textContent='Could not create the sheet: '+(e.message||e.code)}b.disabled=false}};
+   const link=JSON.stringify(r).match(/https:\/\/docs\.google\.com\/[^"\\]+/);toast('Google Sheet created in your Drive');$('logMsg').innerHTML=link?`Sheet created. <a href="${esc(link[0])}" target="_blank" rel="noopener">Open in Google Sheets</a>`:'Sheet created in your Google Drive.'}
+  catch(e){$('logMsg').textContent='Could not create the sheet: '+(e.message||e.code);toast('Could not create the Google Sheet','err')}b.disabled=false}};
 
 const DOCS=[
  ['Reset password','To reset your password, go to the login page and click "Forgot password". We email a reset link that expires in 30 minutes. If it does not arrive, check spam or contact support.'],
