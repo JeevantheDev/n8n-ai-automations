@@ -1,0 +1,249 @@
+{
+  "name": "AI Lead Qualifier (Claude)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "363781b7-ca46-4b94-a78d-dcf2a461e9e4",
+      "name": "Lead Form Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "0696b14c-aafc-4164-ba8d-e6bb6834900f"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst b = $json.body || $json;\nconst lead = {\n  name: (b.name || '').trim(),\n  email: (b.email || '').trim().toLowerCase(),\n  company: (b.company || '').trim(),\n  message: (b.message || '').trim(),\n  received_at: new Date().toISOString(),\n};\nlead.valid_email = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(lead.email);\n\nconst system = `You qualify inbound B2B leads for a software agency.\nReturn ONLY a JSON object, no prose, with these keys:\nscore (0-100 integer), tier (\"hot\" | \"warm\" | \"cold\"),\nbudget (string or null), timeline (string or null), intent (one short sentence),\nmissing_info (array of strings), reply_draft (3-4 sentence friendly reply).\nRules: never invent a budget or timeline. If not stated, use null and list it in missing_info.\nhot = clear need + budget or timeline stated. cold = spam, vague, or no real project.`;\n\nlead.claudeRequest = {\n  model: 'claude-haiku-5-5',\n  max_tokens: 600,\n  system,\n  messages: [{ role: 'user', content: `Name: ${lead.name}\\nCompany: ${lead.company}\\nEmail: ${lead.email}\\nMessage: ${lead.message}` }],\n};\nreturn { json: lead };\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "310a3390-77f2-472b-9098-aadc7d71624c",
+      "name": "Normalize Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.claudeRequest) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "3bf0ccb5-dbfa-427b-8d11-573fe90c6920",
+      "name": "Claude: Score Lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst lead = $('Normalize Lead').item.json;\nconst raw = ($json.content && $json.content[0] && $json.content[0].text) || '';\nlet ai;\ntry {\n  ai = JSON.parse(raw.replace(/```json|```/g, '').trim());\n} catch (e) {\n  ai = null;\n}\n\nconst out = {\n  received_at: lead.received_at,\n  name: lead.name,\n  email: lead.email,\n  company: lead.company,\n  message: lead.message,\n};\n\nif (!ai || !lead.valid_email) {\n  // Never drop a lead: anything we cannot trust goes to a human\n  Object.assign(out, { score: 0, tier: 'needs_review', budget: '', timeline: '',\n    intent: '', missing_info: !lead.valid_email ? 'invalid email' : 'AI output unreadable', reply_draft: '' });\n} else {\n  Object.assign(out, {\n    score: Math.max(0, Math.min(100, parseInt(ai.score, 10) || 0)),\n    tier: ['hot', 'warm', 'cold'].includes(ai.tier) ? ai.tier : 'needs_review',\n    budget: ai.budget || '',\n    timeline: ai.timeline || '',\n    intent: ai.intent || '',\n    missing_info: (ai.missing_info || []).join(', '),\n    reply_draft: ai.reply_draft || '',\n  });\n}\nout.is_hot = out.tier === 'hot';\nreturn { json: out };\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "b04ffff9-1951-4b39-b7f3-00ac72e3ebf3",
+      "name": "Parse and Validate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "2e11b9ab-7211-4684-bde4-2ca1f9a70ebf",
+      "name": "Log to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        900,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "1153fd8e-8210-42b1-a4e2-9b17f8cac47e",
+              "leftValue": "={{ $json.is_hot }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "80c9ffcc-02ee-4653-b151-c54b5ed1f369",
+      "name": "Hot Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hooks.slack.com/services/REPLACE_ME",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: `\ud83d\udd25 Hot lead (${$json.score}/100): ${$json.name} at ${$json.company}\\n${$json.intent}\\nBudget: ${$json.budget || 'n/a'} | Timeline: ${$json.timeline || 'n/a'}\\nEmail: ${$json.email}` }) }}",
+        "options": {}
+      },
+      "id": "dcab1504-d90f-4503-a9c1-fa53c6fc5c83",
+      "name": "Slack: Hot Lead Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, tier: $json.tier, score: $json.score }) }}",
+        "options": {}
+      },
+      "id": "70bf8cee-255b-4952-90ec-dc5d08ff0a37",
+      "name": "Respond to Form",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        480
+      ]
+    }
+  ],
+  "connections": {
+    "Lead Form Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead": {
+      "main": [
+        [
+          {
+            "node": "Claude: Score Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: Score Lead": {
+      "main": [
+        [
+          {
+            "node": "Parse and Validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse and Validate": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Hot Lead?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond to Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot Lead?": {
+      "main": [
+        [
+          {
+            "node": "Slack: Hot Lead Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
