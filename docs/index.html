@@ -361,17 +361,22 @@ html[data-ui=dark] .side .tab[aria-selected=true]::before,html[data-ui=dark] .na
 .ptrow{display:flex;align-items:center;gap:10px}.pgIcon{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#3d6bff,#8a5cff 55%,#ff6fae);box-shadow:0 3px 8px rgb(91 92 240 / .28),inset 0 -2px 0 rgb(0 0 0 / .12)}.pgIcon svg{width:18px!important;height:18px!important}.pgIcon.pgPop{animation:picPop .45s cubic-bezier(.3,1.5,.5,1)}@keyframes picPop{0%{transform:scale(.6) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}.ptrow h1{animation:ptIn .35s ease}@media (prefers-reduced-motion:reduce){.pgIcon.pgPop{animation:none}}
 
 /* tactile buttons */
-:is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC){transition:transform .1s ease,box-shadow .1s ease,background-color .2s ease,border-color .2s ease,color .2s ease,filter .2s ease!important;position:relative}
+:is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC){position:relative;isolation:isolate;overflow:hidden;transition:transform .12s cubic-bezier(.4,0,.2,1),box-shadow .12s cubic-bezier(.4,0,.2,1),border-color .3s cubic-bezier(.4,0,.2,1),color .3s cubic-bezier(.4,0,.2,1)!important}
+:is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;opacity:0;pointer-events:none;transition:opacity .35s cubic-bezier(.4,0,.2,1)}
+:is(.go,.pri,.wcta)::before{background:linear-gradient(100deg,#3d6bff,#8a5cff 55%,#ff6fae)}
+:is(.go,.pri,.wcta).danger::before{background:linear-gradient(100deg,#ef4444,#e0559b)}
+:is(.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC)::before{background:linear-gradient(100deg,rgb(61 107 255 / .12),rgb(138 92 255 / .12) 55%,rgb(255 111 174 / .12))}
+:is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC):not(:disabled):hover::before{opacity:1}
 :is(.go,.pri,.wcta){box-shadow:0 3px 0 #1f3a9e}
-:is(.go,.pri,.wcta):not(:disabled):hover{background-image:linear-gradient(100deg,#3d6bff,#8a5cff 55%,#ff6fae)!important;box-shadow:0 3px 0 #5a3fc0}
+:is(.go,.pri,.wcta):not(:disabled):hover{box-shadow:0 3px 0 #5a3fc0}
 :is(.go,.pri,.wcta).danger{box-shadow:0 3px 0 #9b1c1c}
-:is(.go,.pri,.wcta).danger:not(:disabled):hover{background-image:linear-gradient(100deg,#ef4444,#e0559b)!important;box-shadow:0 3px 0 #9b1c1c}
 :is(.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC){box-shadow:0 2px 0 var(--line)}
-:is(.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC):not(:disabled):hover{background-image:linear-gradient(100deg,rgb(61 107 255 / .1),rgb(138 92 255 / .1) 55%,rgb(255 111 174 / .1))!important;border-color:#b9b4fb!important;color:#5b5cf0!important;box-shadow:0 2px 0 #b9b4fb}
+:is(.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC):not(:disabled):hover{border-color:#b9b4fb!important;color:#5b5cf0!important;box-shadow:0 2px 0 #b9b4fb}
 html[data-ui=dark] :is(.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC):not(:disabled):hover{color:#b3b5ff!important;border-color:#6f62d8!important;box-shadow:0 2px 0 #6f62d8}
 :is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC):not(:disabled):active{transform:translateY(2px)!important;box-shadow:0 0 0 transparent!important}
 :is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC):disabled{box-shadow:none}
-@media (prefers-reduced-motion:reduce){:is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC){transition:none!important}}
+#l_name::placeholder,#l_email::placeholder,#l_company::placeholder,#l_message::placeholder{color:var(--mute);opacity:.75}
+@media (prefers-reduced-motion:reduce){:is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC),:is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC)::before{transition:none!important}}
 </style>
 <footer class="band foot2"><span><b style="color:var(--ink);font-weight:600">Inbox Autopilot</b> · Built by Jeevan Jyoti Dash, full stack AI engineer</span><nav><a href="https://jeevanthedev.in" target="_blank" rel="noopener">Portfolio</a><a href="https://github.com/JeevantheDev/n8n-ai-automations" target="_blank" rel="noopener">GitHub</a></nav></footer>
 </div></div>
@@ -497,8 +502,8 @@ function drawTrigger(){
   <p class="note" style="margin:0 0 6px">Try a visitor:</p><div class="chips">${LEADS.map((l,i)=>`<button type="button" class="chip" data-fill="${i}" aria-pressed="${leadSel===i}">${av(l.v.name,20)}${esc(l.k)}</button>`).join('')}<button type="button" class="rst" id="rstLead">${ic('reset',13)} Reset</button></div>
   <div class="site"><div class="chrome"><span><i></i><i></i><i></i></span><span class="url">${ic('shield',13)} kitelabs.dev/contact</span></div>
   <div class="nav"><div class="brand" style="margin:0"><b></b>Kite Labs</div><span><i style="font-style:normal">Work</i><i style="font-style:normal">Services</i><b>Contact</b></span></div><div class="sitebody" id="sitebody"><h3>Tell us about your project</h3><p class="note" style="margin:0 0 4px">We reply to every enquiry within one business day.</p>
-  <form id="lf"><label for="l_name">Name</label><div class="fld">${ic('user',16)}<input id="l_name" required></div><label for="l_email">Work email</label><div class="fld">${ic('mail',16)}<input id="l_email" required></div>
-  <label for="l_company">Company</label><div class="fld">${ic('building',16)}<input id="l_company"></div><label for="l_message">What do you need?</label><div class="fld">${ic('msg',16)}<textarea id="l_message" required></textarea></div>
+  <form id="lf"><label for="l_name">Name</label><div class="fld">${ic('user',16)}<input id="l_name" required placeholder="e.g. Priya Raman" autocomplete="off"></div><label for="l_email">Work email</label><div class="fld">${ic('mail',16)}<input id="l_email" type="email" required placeholder="priya@northwind.io" autocomplete="off"></div>
+  <label for="l_company">Company</label><div class="fld">${ic('building',16)}<input id="l_company" placeholder="Northwind Logistics (optional)" autocomplete="off"></div><label for="l_message">What do you need?</label><div class="fld">${ic('msg',16)}<textarea id="l_message" required placeholder="Tell us what you need, your team size and timeline. e.g. We want to automate invoice entry for 3 warehouses, about 400 bills a month."></textarea></div>
   <button class="go wide" ${busy||!sample?'disabled':''}>Send enquiry</button></form></div></div><div id="reqBox"></div>`;
   const fill=v=>{for(const k in v)$('l_'+k).value=v[k]};fill(keep);
   $('lf').onsubmit=async e=>{e.preventDefault();const em=$('l_email');const old=document.getElementById('emErr');if(old)old.remove();
