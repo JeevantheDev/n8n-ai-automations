@@ -264,7 +264,7 @@ details{margin-top:12px}summary{cursor:pointer;font-size:14px;font-weight:600}
  <div class="grid">
   <section class="card" id="trigger"></section>
   <div class="split" id="split" role="separator" aria-orientation="vertical" aria-label="Resize panels" tabindex="0" title="Drag to resize · double-click to reset"><span></span></div>
-  <section>
+  <section class="rcol">
    <style>
    #stepsBox{container-type:inline-size}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -337,7 +337,7 @@ details{margin-top:12px}summary{cursor:pointer;font-size:14px;font-weight:600}
    .sheet{margin-top:16px}.sheet td,.sheet th{padding:6px 8px;border-bottom:1px solid var(--line);font-size:13px;text-align:left;white-space:nowrap;width:auto;color:inherit}
    </style>
    <div id="flow"></div>
-   <div class="card res" id="res"><p class="note" style="margin:0">Nothing processed yet. Select an item, check the preview, then run the workflow.</p></div>
+   <div class="card res" id="res"></div>
    <div id="extra"></div>
   </section>
  </div>
@@ -381,6 +381,27 @@ html[data-ui=dark] :is(.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.
 :is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC):disabled{box-shadow:none}
 #l_name::placeholder,#l_email::placeholder,#l_company::placeholder,#l_message::placeholder{color:var(--mute);opacity:.75}
 @media (prefers-reduced-motion:reduce){:is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC),:is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC)::before{transition:none!important}}
+
+/* right column layout and empty state */
+.grid>.rcol{align-self:stretch!important;display:flex;flex-direction:column;min-width:0}
+.rcol>#extra{margin-top:auto}
+.rcol>#res:has(.emptyst){flex:1;display:grid;place-items:center;min-height:220px}
+.emptyst{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:420px;margin:auto;padding:28px 12px;animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+.emptyst .eico{position:relative;width:64px;height:64px;border-radius:18px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#3d6bff,#8a5cff 55%,#ff6fae);box-shadow:0 8px 20px rgb(91 92 240 / .28);margin-bottom:14px}
+.emptyst .eico svg{width:26px!important;height:26px!important;position:relative}
+.emptyst .eico span{position:absolute;inset:-8px;border-radius:24px;border:2px solid rgb(138 92 255 / .25);animation:epulse 2.4s ease-out infinite}
+@keyframes epulse{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.25);opacity:0}}
+.emptyst b{font-size:16px;font-weight:600;margin-bottom:6px}
+.emptyst p{margin:0;font-size:14px;line-height:1.55;color:var(--mute)}
+.emptyst .ehint{display:inline-flex;gap:6px;align-items:center;margin-top:14px;padding:5px 11px;border-radius:999px;font-size:12.5px;color:#5b5cf0;background:rgb(91 92 240 / .08);border:1px dashed rgb(91 92 240 / .35)}
+html[data-ui=dark] .emptyst .ehint{color:#b3b5ff;background:rgb(123 151 255 / .1)}
+.st:not(.active):not(.done) .n{color:var(--mute)}
+.st.active .n{color:var(--acc);font-weight:600}
+.st.done .n{color:var(--ok);font-weight:600}
+@media (prefers-reduced-motion:reduce){.emptyst .eico span{animation:none}}
+.emptyst.run .eico span{border-color:rgb(138 92 255 / .18);border-top-color:#8a5cff;animation:espin .9s linear infinite}@keyframes espin{to{transform:rotate(360deg)}}
+@media(min-width:881px){.grid{grid-template-columns:var(--lw) 16px minmax(0,1fr)}}
+.rcol .log{min-width:0;overflow-x:auto}
 </style>
 <footer class="band foot2"><span><b style="color:var(--ink);font-weight:600">Inbox Autopilot</b> · Built by Jeevan Jyoti Dash, full stack AI engineer</span><nav><a href="https://jeevanthedev.in" target="_blank" rel="noopener">Portfolio</a><a href="https://github.com/JeevantheDev/n8n-ai-automations" target="_blank" rel="noopener">GitHub</a></nav></footer>
 </div></div>
@@ -424,7 +445,7 @@ function drawFlow(){
  const stState=ids=>{const st=ids.map(x=>S[x]).filter(x=>x&&x!=='skip');return st.includes('active')?'active':(st.length&&st.every(x=>x==='done'))?'done':''};
   $('flow').innerHTML!==''&&$('stepsBox')||($('flow').innerHTML='<div id="stepsBox"></div><div id="canvasBox"></div>');
  if($('stepsBox').dataset.wf!==cur){$('stepsBox').dataset.wf=cur;$('stepsBox').innerHTML=`<div class="steps">${w.steps.map(([t,ids,icn],i)=>`<div class="st" id="st${i}"><i>${ic(icn,18)}</i><span class="n">Step ${i+1}</span><p>${esc(t)}</p><small id="sd${i}"></small></div>`).join('')}</div>`}
- w.steps.forEach(([t,ids,icn],i)=>{const el=$('st'+i);if(!el)return;const a=stState(ids);el.className='st '+a;el.querySelector('i').innerHTML=ic(a==='done'?'check':icn,18);const d=$('sd'+i);if(d.textContent!==(D[i]||''))d.textContent=D[i]||''});
+ w.steps.forEach(([t,ids,icn],i)=>{const el=$('st'+i);if(!el)return;const a=stState(ids);el.className='st '+a;{const n=el.querySelector('.n'),lab=`Step ${i+1} · ${a==='active'?'Running':a==='done'?'Done':'Waiting'}`;if(n.textContent!==lab)n.textContent=lab}el.querySelector('i').innerHTML=ic(a==='done'?'check':icn,18);const d=$('sd'+i);if(d.textContent!==(D[i]||''))d.textContent=D[i]||''});
  if(view!=='n8n'){$('canvasBox').innerHTML='';return}
  if(!$('nv')||$('nv').dataset.wf!==cur)buildCanvas();
  const names={};w.cols.flat().forEach(([id,n])=>{if(S[id])names[n]=S[id]});
@@ -607,7 +628,7 @@ async function tag(msgId,names){const ids=[];for(const n of names)ids.push(await
 
 async function run(fn){
  if(busy)return;busy=true;S={};D=[];LAST=null;drawFlow();if(cur!=='lead')drawTrigger();else{const b=document.querySelector('#lf .go');if(b)b.disabled=true}$('extra').innerHTML='';
- $('res').innerHTML='<p class="note" style="margin:0">Running…</p>';const t0=performance.now();
+ $('res').innerHTML=`<div class="emptyst run"><div class="eico"><span></span>${ic((EMPTY_RES[cur]||EMPTY_RES.support)[0],26)}</div><b>Running the workflow</b><p>Watch the steps above light up as each one finishes.</p></div>`;const t0=performance.now();
  try{const html=await fn();const r=$('res');r.classList.remove('anim');void r.offsetWidth;r.classList.add('anim');
   r.innerHTML=html+`<div class="acts">${dl?`<button class="btn2" id="dlJson">${ic('download',16)} Download AI response</button>`:''}<button class="btn2" id="cpJson">${ic('copy',16)} Copy JSON</button></div><p class="note">Finished in ${((performance.now()-t0)/1000).toFixed(1)}s</p>`;
   const blob=()=>JSON.stringify(LAST,null,2);
@@ -736,10 +757,14 @@ async function runInvoice(m){
  <p class="note">Every invoice is logged. Anything flagged goes to the finance inbox for review before payment.</p>`}
 
 function drawTabs(){const TI={lead:'user',support:'mail',invoice:'receipt'};$('tabs').innerHTML=Object.entries(W).map(([k,w])=>`<button class="tab" role="tab" aria-selected="${k===cur}" data-k="${k}" title="${esc(w.tab)}">${ic(TI[k],16)}<span>${esc(w.tab)}</span></button>`).join('')}
-function resetRun(){S={};D=[];LAST=null;drawFlow();$('res').innerHTML='<p class="note" style="margin:0">Nothing processed yet. Select an item, check the preview, then run the workflow.</p>'}
+const EMPTY_RES={lead:['spark','Waiting for an enquiry','Pick a visitor or fill in the form, then press Send enquiry. The lead score, budget, timeline and a reply draft appear here.'],
+ support:['mail','Waiting for an email','Pick an email on the left and run the workflow. The help docs it used, the draft reply and the Gmail labels appear here.'],
+ invoice:['receipt','Waiting for an invoice','Pick an invoice on the left and run the check. The extracted fields and the math check appear here.']};
+function emptyRes(){const [i,t,d]=EMPTY_RES[cur]||EMPTY_RES.support;return `<div class="emptyst"><div class="eico"><span></span>${ic(i,26)}</div><b>${esc(t)}</b><p>${esc(d)}</p><div class="ehint">${ic('play',13)} Results show up here, step by step</div></div>`}
+function resetRun(){S={};D=[];LAST=null;drawFlow();$('res').innerHTML=emptyRes()}
 const PH={lead:['Leads','Website enquiries, scored and routed in seconds'],support:['Support','Customer emails, answered from your help center'],invoice:['Invoices','Supplier bills, checked before you pay']};
 function pageHead(){const [t,d]=PH[cur];$('crumb').textContent='Kite Labs / '+t;$('ptitle').textContent=t;{const pi=$('pgIcon');pi.innerHTML=ic({lead:'user',support:'mail',invoice:'receipt'}[cur],18);pi.classList.remove('pgPop');void pi.offsetWidth;pi.classList.add('pgPop')}$('pdesc').textContent=d;}
-function show(){S={};D=[];drawTabs();pageHead();$('flow').innerHTML='';drawFlow();$('trigger').dataset.tab='';drawTrigger();$('res').innerHTML='<p class="note" style="margin:0">Nothing processed yet. Select an item, check the preview, then run the workflow.</p>';drawLog();watch()}
+function show(){S={};D=[];drawTabs();pageHead();$('flow').innerHTML='';drawFlow();$('trigger').dataset.tab='';drawTrigger();$('res').innerHTML=emptyRes();drawLog();watch()}
 $('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b||busy)return;cur=b.dataset.k;show()};
 const setView=v=>{view=v;document.body.classList.toggle('wide',v==='n8n');$('cvT').setAttribute('aria-checked',v==='n8n');drawFlow()};
 $('cvLab').innerHTML=ic('flow',16)+'Workflow canvas';$('cvT').onclick=()=>setView(view==='n8n'?'simple':'n8n');$('cvLab').onclick=()=>$('cvT').click();
