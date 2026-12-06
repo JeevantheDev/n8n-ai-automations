@@ -73,7 +73,7 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 .app.collapsed .sec,.app.collapsed .sfoot{display:none}
 .app.collapsed .side .tab,.app.collapsed .navi{justify-content:center;padding:0}.app.collapsed .side .tab span,.app.collapsed .navi span{display:none}
 .app.collapsed .side{padding:12px 8px}
-.notice{position:sticky;top:56px;z-index:25;display:flex;gap:10px;align-items:center;padding:10px max(2.5vw,16px);font-size:13.5px;border-bottom:1px solid var(--line);animation:rise .35s both}
+.notice{display:flex;gap:10px;align-items:center;padding:10px max(2.5vw,16px);font-size:13.5px;border-bottom:1px solid var(--line);animation:rise .35s both}
 .notice.info{background:light-dark(#eef3ff,#16213d);color:light-dark(#1e3a8a,#c7d4ff)}.notice.warn{background:light-dark(#fff7e6,#2e2410);color:light-dark(#7a4a00,#ffd48a)}.notice.err{background:light-dark(#fdecec,#3a1717);color:light-dark(#8a1c1c,#ffb4b4)}
 .notice span{flex:1}.notice .nact{min-height:30px;padding:0 12px;border-radius:6px;border:1px solid currentColor;background:none;color:inherit;font-size:13px;font-weight:500;cursor:pointer}
 .notice .nx{width:28px;height:28px;border:0;border-radius:6px;background:none;color:inherit;cursor:pointer;opacity:.7}.notice .nx:hover{opacity:1}
@@ -95,19 +95,21 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 .sfoot{margin-top:auto;padding:12px 10px 4px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
 .sfoot #conn{white-space:normal;font-size:12.5px;line-height:1.5}
 .content{min-width:0;display:flex;flex-direction:column}
-.welcome{position:relative;margin:18px max(2.5vw,16px) 0;padding:18px 48px 18px 20px;border:1px solid color-mix(in srgb,var(--acc) 18%,var(--line));border-radius:14px;
- background:linear-gradient(120deg,color-mix(in srgb,var(--acc) 7%,var(--panel)),var(--panel) 55%);display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.5fr);gap:18px 28px;align-items:center;animation:rise .45s both}
-.welcome h2{font-size:17px;margin:0 0 6px;letter-spacing:-.01em}.welcome p{margin:0;font-size:13.5px;line-height:1.5;color:var(--mute);max-width:52ch}
-.wcta{margin-top:12px;display:inline-flex;gap:7px;align-items:center;min-height:34px;padding:0 14px;border:0;border-radius:8px;background:var(--acc);color:#fff;font-size:13.5px;font-weight:500;cursor:pointer}
+.bstack{position:sticky;top:56px;z-index:25}
+.welcome{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px max(2.5vw,16px);border-bottom:1px solid color-mix(in srgb,var(--acc) 20%,var(--line));
+ background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 11%,var(--panel)),color-mix(in srgb,var(--acc) 4%,var(--panel)));animation:rise .4s both}
+.welcome[hidden]{display:none}
+.wi{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--acc);color:#fff;flex:none}
+.welcome p{margin:0;font-size:13.5px;color:var(--ink);flex:1 1 280px;min-width:0}.welcome p b{font-weight:600}.welcome p span{color:var(--mute)}
+.welcome .story{display:flex;gap:6px;margin:0;flex-wrap:wrap}
+.wf{display:inline-flex;gap:6px;align-items:center;min-height:30px;padding:0 10px 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:border-color .2s,background .2s}
+.wf:hover{border-color:hsl(var(--c) 60% 55%)}
+.wf i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:light-dark(hsl(var(--c) 80% 92%),hsl(var(--c) 30% 22%));color:light-dark(hsl(var(--c) 60% 36%),hsl(var(--c) 70% 72%))}
+.wf i svg{width:13px!important;height:13px!important}
+.wcta{display:inline-flex;gap:6px;align-items:center;min-height:30px;padding:0 12px;border:0;border-radius:999px;background:var(--acc);color:#fff;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
 .wcta:hover{filter:brightness(1.08)}
-.welcome .story{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
-.wf{display:flex;gap:11px;align-items:center;text-align:left;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer;font:inherit;transition:border-color .2s,transform .2s,box-shadow .2s}
-.wf:hover{border-color:hsl(var(--c) 60% 55%);transform:translateY(-2px);box-shadow:0 6px 16px rgb(16 24 40 / .08)}
-.wf i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:light-dark(hsl(var(--c) 80% 94%),hsl(var(--c) 30% 20%));color:light-dark(hsl(var(--c) 60% 36%),hsl(var(--c) 70% 72%))}
-.welcome .wf b{display:block;font-size:14px;font-weight:600;color:var(--ink);margin:0}.wf small{display:block;font-size:12.5px;color:var(--mute);line-height:1.35;margin-top:1px}
-.wx{position:absolute;top:10px;right:10px}
-@media(max-width:1100px){.welcome{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:640px){.welcome .story{grid-template-columns:minmax(0,1fr)}}
+.welcome .wx{position:static;width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--mute);cursor:pointer}.welcome .wx:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+@media(max-width:760px){.welcome p span{display:none}.bstack{position:static}.welcome .story{display:none}}
 .wx{position:absolute;top:10px;right:10px;width:30px;height:30px;border:0;border-radius:6px;background:none;color:var(--mute);cursor:pointer}.wx:hover{background:var(--soft)}
 .pagehead{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:flex-end;padding:18px max(2.5vw,16px) 0}
 .crumb{font-size:12.5px;color:var(--mute);margin-bottom:4px}.pagehead h1{font-size:22px;letter-spacing:-.01em}.pagehead p{margin:4px 0 0;font-size:14px;color:var(--mute)}
@@ -130,20 +132,20 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
   <div class="sfoot"><div id="conn">Connecting…</div></div>
 </aside>
 <div class="content">
-  <div class="notice" id="notice" role="status" hidden></div>
+  <div class="bstack">
   <section class="welcome" id="welcome" aria-label="Welcome">
-    <button class="wx" id="wx" aria-label="Dismiss welcome">✕</button>
-    <div class="wl">
-      <h2>Welcome to the Kite Labs workspace</h2>
-      <p>Leads, support emails and invoices arrive in one inbox. Each has its own AI workflow, so your team only sees what needs a decision.</p>
-      <button class="wcta" id="wTour" type="button"></button>
-    </div>
+    <i class="wi" data-ic2="spark"></i>
+    <p><b>Welcome to the Kite Labs workspace.</b> <span>Leads, support emails and invoices each have their own AI workflow.</span></p>
     <div class="story">
-      <button type="button" class="wf" data-go="lead" style="--c:222"><i data-ic2="user"></i><span><b>Leads</b><small>Scored and routed in seconds</small></span></button>
-      <button type="button" class="wf" data-go="support" style="--c:152"><i data-ic2="mail"></i><span><b>Support</b><small>Replies drafted from your docs</small></span></button>
-      <button type="button" class="wf" data-go="invoice" style="--c:32"><i data-ic2="receipt"></i><span><b>Invoices</b><small>Totals checked before you pay</small></span></button>
+      <button type="button" class="wf" data-go="lead" style="--c:222"><i data-ic2="user"></i>Leads</button>
+      <button type="button" class="wf" data-go="support" style="--c:152"><i data-ic2="mail"></i>Support</button>
+      <button type="button" class="wf" data-go="invoice" style="--c:32"><i data-ic2="receipt"></i>Invoices</button>
     </div>
+    <button class="wcta" id="wTour" type="button"></button>
+    <button class="wx" id="wx" aria-label="Dismiss welcome">✕</button>
   </section>
+  <div class="notice" id="notice" role="status" hidden></div>
+  </div>
   <div class="pagehead">
     <div><div class="crumb" id="crumb">Kite Labs / Support</div><h1 id="ptitle">Support</h1><p id="pdesc"></p></div>
     <div class="cv" id="cvWrap"><span id="cvLab"></span><button type="button" role="switch" id="cvT" aria-checked="false" aria-label="Workflow canvas"><i></i></button></div>
@@ -160,7 +162,7 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 .split:hover span,.split:focus-visible span,.split.on span{background:var(--acc);height:64px}
 .split:hover,.split.on{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 body.resizing{cursor:col-resize;user-select:none}
-@media(min-width:881px){#trigger{position:sticky;top:72px;z-index:1}}
+@media(min-width:881px){#trigger{position:sticky;top:calc(72px + var(--bh,0px));z-index:1}}
 body.wide #trigger{position:static}
 @media(max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}.split{display:none}}
 body.wide .grid{grid-template-columns:minmax(0,1fr)}body.wide .split{display:none}body.wide .list{max-height:230px}
@@ -741,9 +743,10 @@ $('navLog').onclick=()=>{const l=document.querySelector('.log');if(l){l.scrollIn
 try{if(localStorage.getItem('welcomeHidden'))$('welcome').hidden=true}catch(e){}
 {const app=document.querySelector('.app'),sb=$('sbBtn');const set=c=>{app.classList.toggle('collapsed',c);sb.setAttribute('aria-expanded',!c);sb.setAttribute('aria-label',c?'Expand sidebar':'Collapse sidebar');sb.title=c?'Expand sidebar':'Collapse sidebar';try{localStorage.setItem('sb',c?'1':'')}catch(e){}};
  sb.innerHTML=ic('panel',18);let c0=false;try{c0=!!localStorage.getItem('sb')}catch(e){}set(c0);sb.onclick=()=>set(!app.classList.contains('collapsed'))}
-document.querySelectorAll('[data-ic2]').forEach(e=>e.innerHTML=ic(e.dataset.ic2,18));
-$('wTour').innerHTML=ic('play',14)+'Take the 2-minute tour';$('wTour').onclick=()=>tourStart();
+document.querySelectorAll('[data-ic2]').forEach(e=>e.innerHTML=ic(e.dataset.ic2,e.classList.contains('wi')?16:13));
+$('wTour').innerHTML=ic('play',13)+'Take the tour';$('wTour').onclick=()=>tourStart();
 document.querySelectorAll('.wf').forEach(b=>b.onclick=()=>{if(busy)return;cur=b.dataset.go;setView('simple');show();document.querySelector('.pagehead').scrollIntoView({behavior:'smooth',block:'start'})});
+{const bs=document.querySelector('.bstack');new ResizeObserver(()=>document.documentElement.style.setProperty('--bh',(getComputedStyle(bs).position==='sticky'?bs.offsetHeight:0)+'px')).observe(bs)}
 $('wx').onclick=()=>{$('welcome').hidden=true;try{localStorage.setItem('welcomeHidden','1')}catch(e){}};$('tourBtn').onclick=tourStart;
 function setTheme(t){try{localStorage.setItem('theme',t)}catch(e){}if(t==='auto')delete document.documentElement.dataset.ui;else document.documentElement.dataset.ui=t;document.querySelectorAll('.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t))}
 document.querySelectorAll('.theme button').forEach(b=>{b.innerHTML=ic({light:'sun',dark:'moon',auto:'monitor'}[b.dataset.th],16);b.onclick=()=>setTheme(b.dataset.th)});
