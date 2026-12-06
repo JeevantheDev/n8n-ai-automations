@@ -409,6 +409,27 @@ body.canvasOn .rcol>#flow{flex:1;display:flex;flex-direction:column;min-height:0
 body.canvasOn #canvasBox{flex:1;display:flex;flex-direction:column;min-height:0}
 body.canvasOn #canvasBox .nv{flex:1;height:auto;min-height:460px;margin-top:16px}
 body.canvasOn .rcol>#extra{margin-top:16px}
+
+/* n8n-style execution on the canvas */
+.nn .b{position:relative}
+.nn .nst{position:absolute;top:-9px;right:-9px;width:22px;height:22px;border-radius:50%;display:none;place-items:center;border:2px solid light-dark(#fff,#1d2228)}
+.nn.active .nst{display:grid;background:conic-gradient(var(--acc) 0 30%,color-mix(in srgb,var(--acc) 20%,transparent) 0);animation:espin .8s linear infinite}
+.nn.done .nst{display:grid;background:var(--ok)}
+.nn.done .nst::after{content:"";width:8px;height:4px;border:solid #fff;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.nn.active .b{border-color:#ff6d5a;box-shadow:0 0 0 6px rgb(255 109 90 / .18);animation:nPulse 1s ease-in-out infinite}
+@keyframes nPulse{50%{box-shadow:0 0 0 11px rgb(255 109 90 / .08)}}
+.nn.skip{opacity:.28;filter:grayscale(1)}
+#nv .eg{transition:stroke .3s}
+#nv .eg.flow{stroke:#ff6d5a;stroke-width:3;stroke-dasharray:8 6;animation:eFlow .5s linear infinite}
+@keyframes eFlow{to{stroke-dashoffset:-14}}
+#nv .eg.ok{stroke:var(--ok);stroke-width:3}
+#nv .eg.off{stroke-dasharray:4 5;opacity:.45}
+#nv .ec{font-size:11px;font-weight:600;fill:var(--ok);opacity:0;transition:opacity .3s}
+#nv .ec.ok{opacity:1}
+.insp .lr{margin:0 12px 8px;padding:7px 10px;border-radius:8px;font-size:12.5px;background:var(--soft);color:var(--mute)}
+.insp .lr.done{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);font-weight:600}
+.insp .lr.active{background:rgb(255 109 90 / .14);color:#e2513e;font-weight:600}
+@media (prefers-reduced-motion:reduce){.nn.active .b,.nn.active .nst,#nv .eg.flow{animation:none}}
 </style>
 <footer class="band foot2"><span><b style="color:var(--ink);font-weight:600">Inbox Autopilot</b> · Built by Jeevan Jyoti Dash, full stack AI engineer</span><nav><a href="https://jeevanthedev.in" target="_blank" rel="noopener">Portfolio</a><a href="https://github.com/JeevantheDev/n8n-ai-automations" target="_blank" rel="noopener">GitHub</a></nav></footer>
 </div></div>
@@ -439,8 +460,8 @@ lead:{tab:'Leads',
  cols:[[['wh','Lead Form Webhook','WH']],[['norm','Normalize Lead','JS']],[['ai','Claude: Score Lead','AI',1]],[['parse','Parse and Validate','JS']],[['sheet','Log to Google Sheets','GS'],['iff','Hot Lead?','IF'],['resp','Respond to Form','OK']],[['slack','Email Alert: Hot Lead','GM','true']]],
  steps:[['Enquiry comes in',['wh','norm'],'form'],['AI reads and scores it',['ai','parse'],'spark'],['Logged to the sheet',['sheet','resp'],'table'],['Hot leads raise an alert',['iff','slack'],'bell']]},
 support:{tab:'Support',
- cols:[[['trig','New Support Email','GM']],[['prep','Prep Email','JS']],[['ret','Search Help Docs','DB']],[['ai','Claude: Triage and Draft','AI',1]],[['guard','Parse and Guard','JS']],[['ans','Answerable?','IF'],['urg','Urgent or Angry?','IF']],[['draft','Gmail: Create Draft Reply','GM','true'],['human','Email Alert: Needs Human','GM','false'],['esc','Email Alert: Escalation','GM','true']]],
- steps:[['Customer email arrives',['trig','prep'],'mail'],['Finds the right help docs',['ret'],'search'],['AI drafts a reply',['ai','guard'],'spark'],['Draft saved or handed off',['ans','draft','human','urg','esc'],'shield']]},
+ cols:[[['trig','New Support Email','GM']],[['prep','Prep Email','JS']],[['ret','Search Help Docs','DB']],[['build','Build Claude Request','JS'],['ai','Claude: Triage and Draft','AI',1]],[['guard','Parse and Guard','JS']],[['ans','Answerable?','IF'],['urg','Urgent or Angry?','IF']],[['draft','Gmail: Create Draft Reply','GM','true'],['human','Email Alert: Needs Human','GM','false'],['esc','Email Alert: Escalation','GM','true']]],
+ steps:[['Customer email arrives',['trig','prep'],'mail'],['Finds the right help docs',['ret'],'search'],['AI drafts a reply',['build','ai','guard'],'spark'],['Draft saved or handed off',['ans','draft','human','urg','esc'],'shield']]},
 invoice:{tab:'Invoices',
  cols:[[['trig','New Invoice Email','GM']],[['pdf','Prepare PDF for Claude','PDF']],[['ai','Claude: Extract Invoice','AI',1]],[['val','Validate Totals','JS']],[['iff','All Checks Passed?','IF']],[['ok','Sheets: Invoices','GS','true'],['rev','Sheets: Review Queue','GS','false']],[['sl','Email Alert: Needs Review','GM']]],
  steps:[['Invoice email arrives',['trig','pdf'],'receipt'],['AI reads the numbers',['ai'],'spark'],['Code checks the math',['val','iff'],'calc'],['Saved or flagged',['ok','rev','sl'],'route']]}};
@@ -448,7 +469,7 @@ invoice:{tab:'Invoices',
 let leadSel=0,leadClear=false,D=[],LAST=null,dl=null,drive=null,LOGROW=null,cur='support',view='simple',S={},sample=null,mcp=null,busy=false,unwatch=null,inbox=null,invList=null,checked=0;
 
 function drawFlow(){
- const w=W[cur];
+ const w=W[cur];for(const k in S){if(S[k]==='done'&&TS[k]&&!TS[k].t1)TS[k].t1=performance.now()}
  const stState=ids=>{const st=ids.map(x=>S[x]).filter(x=>x&&x!=='skip');return st.includes('active')?'active':(st.length&&st.every(x=>x==='done'))?'done':''};
   $('flow').innerHTML!==''&&$('stepsBox')||($('flow').innerHTML='<div id="stepsBox"></div><div id="canvasBox"></div>');
  if($('stepsBox').dataset.wf!==cur){$('stepsBox').dataset.wf=cur;$('stepsBox').innerHTML=`<div class="steps">${w.steps.map(([t,ids,icn],i)=>`<div class="st" id="st${i}"><i>${ic(icn,18)}</i><span class="n">Step ${i+1}</span><p>${esc(t)}</p><small id="sd${i}"></small></div>`).join('')}</div>`}
@@ -457,6 +478,8 @@ function drawFlow(){
  if(!$('nv')||$('nv').dataset.wf!==cur)buildCanvas();
  const names={};w.cols.flat().forEach(([id,n])=>{if(S[id])names[n]=S[id]});
  document.querySelectorAll('#nv .nn').forEach(el=>{el.classList.remove('active','done','skip');const st=names[el.dataset.n];if(st)el.classList.add(st)});
+ document.querySelectorAll('#nv .eg,#nv .ec').forEach(el=>{const a=names[el.dataset.a],b=names[el.dataset.b];el.classList.remove('flow','ok','off');
+  if(a==='done'&&b==='active')el.classList.add('flow');else if(a==='done'&&b==='done')el.classList.add('ok');else if(b==='skip'||a==='skip')el.classList.add('off')});
  const now=Object.keys(S).find(k=>S[k]==='active');const nm=now?w.cols.flat().find(n=>n[0]===now):null;
  $('nvh').textContent=nm?'Running: '+nm[1]:busy?'Running…':'Drag to move · scroll to zoom · click a node';
 }
@@ -472,13 +495,13 @@ function buildCanvas(){
  for(const [src,c] of Object.entries(wf.conn)){const a=P[src];if(!a)continue;const outs=c.main||[];
   outs.forEach((list,oi)=>(list||[]).forEach(t=>{const b=P[t.node];if(!b)return;
    const x1=a.pos[0]+100,y1=a.pos[1]+(outs.length>1?100*(oi+1)/(outs.length+1):50),x2=b.pos[0],y2=b.pos[1]+50,dx=Math.max(40,(x2-x1)/2);
-   edges+=`<path d="M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}" fill="none" stroke="#9aa4ad" stroke-width="2"/>`;
+   edges+=`<path class="eg" data-a="${esc(src)}" data-b="${esc(t.node)}" d="M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}" fill="none" stroke="#9aa4ad" stroke-width="2"/><text class="ec" data-a="${esc(src)}" data-b="${esc(t.node)}" x="${(x1+x2)/2}" y="${(y1+y2)/2-8}" text-anchor="middle">1 item</text>`;
    if(outs.length>1)edges+=`<text x="${x1+8}" y="${y1-5}" font-size="11" fill="#7c868f">${oi===0?'true':'false'}</text>`}))}
  const md=t=>{const lines=String(t).split('\n');let h='';lines.forEach((l,i)=>{h+=l.startsWith('## ')?`<h4>${esc(l.slice(3))}</h4>`:esc(l)+(i<lines.length-1?'\n':'')});return h};
  $('canvasBox').innerHTML=`<div class="nv" id="nv" data-wf="${cur}"><div class="nvh" id="nvh"></div><div class="vp" id="vp">
   ${notes.map(n=>`<div class="sn" style="left:${n.pos[0]}px;top:${n.pos[1]}px;width:${n.params.width}px;height:${n.params.height}px;background:${NOTE[n.params.color]||NOTE[7]}">${md(n.params.content)}</div>`).join('')}
   <svg width="1" height="1">${edges}</svg>
-  ${nodes.map((n,i)=>`<div class="nn ${/Trigger|webhook/.test(n.type)?'trig':''}" data-i="${i}" data-n="${esc(n.name)}" style="left:${n.pos[0]}px;top:${n.pos[1]}px"><div class="b" style="--c:${NI(n)[1]}">${ic(NI(n)[0],30)}</div><div class="l">${esc(n.name)}<span class="t">${esc(n.type==='httpRequest'?(/anthropic/.test(n.params.url||'')?'Claude API':/generativelanguage/.test(n.params.url||'')?'Gemini embeddings':'HTTP request'):n.type)}</span></div></div>`).join('')}
+  ${nodes.map((n,i)=>`<div class="nn ${/Trigger|webhook/.test(n.type)?'trig':''}" data-i="${i}" data-n="${esc(n.name)}" style="left:${n.pos[0]}px;top:${n.pos[1]}px"><div class="b" style="--c:${NI(n)[1]}">${ic(NI(n)[0],30)}<i class="nst"></i></div><div class="l">${esc(n.name)}<span class="t">${esc(n.type==='httpRequest'?(/anthropic/.test(n.params.url||'')?'Claude API':/generativelanguage/.test(n.params.url||'')?'Gemini embeddings':'HTTP request'):n.type)}</span></div></div>`).join('')}
  </div><div class="tools"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zFs">Full screen</button></div></div>`;
  const nv=$('nv'),vp=$('vp');
  const apply=()=>{vp.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.k})`};
@@ -504,11 +527,11 @@ function buildCanvas(){
    body=`POST ${n.params.url}\nModel: ${md2?md2[1]:'claude'}  ·  retries 3x, 3s apart\n\nSYSTEM PROMPT (built in "${srcName}")\n\n${m?m[1]:'(see previous node)'}`}
   else if(n.params.jsonBody)body=`POST ${n.params.url}\n\n${n.params.jsonBody}`;
   const d=document.createElement('div');d.className='insp';d.innerHTML=`<header><div><b></b><span></span></div><button aria-label="Close">✕</button></header><pre></pre>`;
-  d.querySelector('b').textContent=n.name;d.querySelector('span').textContent=n.type==='code'?'Code node · JavaScript':/anthropic/.test(n.params.url||'')?'Claude API call':'Node settings';d.querySelector('pre').textContent=body;
+  d.querySelector('b').textContent=n.name;d.querySelector('span').textContent=n.type==='code'?'Code node · JavaScript':/anthropic/.test(n.params.url||'')?'Claude API call':'Node settings';d.querySelector('pre').textContent=body;{const id=(W[cur].cols.flat().find(c=>c[1]===n.name)||[])[0],st=id&&S[id],tm=id&&TS[id];const lr=document.createElement('div');lr.className='lr '+(st||'idle');lr.textContent=st==='done'?`Last run: succeeded${tm&&tm.t1&&!tm.paced?' in '+(Math.round(tm.t1-tm.t0)>=1000?((tm.t1-tm.t0)/1000).toFixed(1)+' s':Math.max(1,Math.round(tm.t1-tm.t0))+' ms'):''} · 1 item out`:st==='active'?'Running now…':st==='skip'?'Last run: branch not taken':'Not run yet. Run the workflow to see this node execute.';d.querySelector('header').after(lr)}
   d.querySelector('button').onclick=()=>{d.remove();el.classList.remove('sel')};nv.appendChild(d)});
 }
-async function on(id){S[id]='active';drawFlow();await sleep(view==='n8n'?380:220);S[id]='done';drawFlow()}
-const act=id=>{S[id]='active';drawFlow()};
+async function on(id){TS[id]={t0:performance.now(),paced:1};S[id]='active';drawFlow();await sleep(view==='n8n'?420:220);TS[id].t1=performance.now();S[id]='done';drawFlow()}
+const act=id=>{TS[id]={t0:performance.now()};S[id]='active';drawFlow()};const TS={};
 const skip=(...ids)=>{ids.forEach(i=>S[i]='skip');drawFlow()};
 async function ask(system,user){
  if(!sample)throw new Error('AI is not available in this view');
@@ -699,7 +722,7 @@ async function runSupport(m){
  if(real){const full=await call('get_message',{messageId:m.id,messageFormat:'PLAIN_TEXT'});body=(full.plaintextBody||full.snippet||'').slice(0,4000);sender=full.sender||sender}
  D[0]=`From ${sender}`;S.trig='done';await on('prep');
  act('ret');await sleep(300);const docs=retrieve((m.subject||'')+' '+body);D[1]=docs.length?'Matched: '+docs.map(d=>d.title).join(', '):'No matching help docs';S.ret='done';
- act('ai');const ai=parseAI(await ask(`You triage customer support emails and draft replies.\nAnswer ONLY from the help docs provided. If the docs do not answer the question, set answerable to false and reply to "".\nReturn ONLY JSON with keys: category ("billing" | "account" | "how_to" | "bug" | "other"),\nurgency ("low" | "medium" | "high"), sentiment ("positive" | "neutral" | "angry"),\nanswerable (boolean), reply (string, plain text, friendly, under 120 words, signed "Kite Labs Support"),\nsources (array of doc titles you used).`,
+ await on('build');act('ai');const ai=parseAI(await ask(`You triage customer support emails and draft replies.\nAnswer ONLY from the help docs provided. If the docs do not answer the question, set answerable to false and reply to "".\nReturn ONLY JSON with keys: category ("billing" | "account" | "how_to" | "bug" | "other"),\nurgency ("low" | "medium" | "high"), sentiment ("positive" | "neutral" | "angry"),\nanswerable (boolean), reply (string, plain text, friendly, under 120 words, signed "Kite Labs Support"),\nsources (array of doc titles you used).`,
   `HELP DOCS:\n${docs.map((d,i)=>`[${i+1}] ${d.title}: ${d.content}`).join('\n')||'(no relevant docs found)'}\n\nEMAIL FROM ${sender}\nSubject: ${m.subject}\n\n${body}`));S.ai='done';
  await on('guard');
  const r={cat:ai?.category||'other',urg:ai?.urgency||'high',sent:ai?.sentiment||'neutral',ok:!!(ai&&ai.answerable&&docs.length&&ai.reply),reply:ai?.reply||''};
@@ -768,7 +791,7 @@ const EMPTY_RES={lead:['spark','Waiting for an enquiry','Pick a visitor or fill 
  support:['mail','Waiting for an email','Pick an email on the left and run the workflow. The help docs it used, the draft reply and the Gmail labels appear here.'],
  invoice:['receipt','Waiting for an invoice','Pick an invoice on the left and run the check. The extracted fields and the math check appear here.']};
 function emptyRes(){const [i,t,d]=EMPTY_RES[cur]||EMPTY_RES.support;return `<div class="emptyst"><div class="eico"><span></span>${ic(i,26)}</div><b>${esc(t)}</b><p>${esc(d)}</p><div class="ehint">${ic('play',13)} Results show up here, step by step</div></div>`}
-function resetRun(){S={};D=[];LAST=null;drawFlow();$('res').innerHTML=emptyRes()}
+function resetRun(){S={};D=[];for(const k in TS)delete TS[k];LAST=null;drawFlow();$('res').innerHTML=emptyRes()}
 const PH={lead:['Leads','Website enquiries, scored and routed in seconds'],support:['Support','Customer emails, answered from your help center'],invoice:['Invoices','Supplier bills, checked before you pay']};
 function pageHead(){const [t,d]=PH[cur];$('ptitle').textContent=t;{const pi=$('pgIcon');pi.innerHTML=ic({lead:'user',support:'mail',invoice:'receipt'}[cur],18);pi.classList.remove('pgPop');void pi.offsetWidth;pi.classList.add('pgPop')}$('pdesc').textContent=d;}
 function show(){S={};D=[];drawTabs();pageHead();$('flow').innerHTML='';drawFlow();$('trigger').dataset.tab='';drawTrigger();$('res').innerHTML=emptyRes();drawLog();watch()}
