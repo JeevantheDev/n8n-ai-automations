@@ -109,8 +109,8 @@ After importing, open each red node and select its credential.
 `processed_at, file_name, email_from, vendor, invoice_number, invoice_date, due_date, currency, subtotal, tax, total, line_count, valid, issues`
 
 **Test:** email the two sample PDFs to the connected Gmail, as separate emails.
-- `sample-invoice-valid.pdf` (total 939.60) goes to the `Invoices` tab.
-- `sample-invoice-wrong-total.pdf` (says 1012.40, but 870 + 69.60 = 939.60) goes to `Review` with an alert email.
+- `sample-invoice-valid.pdf`, the monthly cloud bill (total 939.60), goes to the `Invoices` tab.
+- `sample-invoice-line-error.pdf`, a contractor's bill for onboarding a new customer, says 2 hours x 150.00 = 350.00. It goes to `Review` with an alert email naming that line.
 
 **Loom (2 min):**
 1. Problem: "Someone types invoices into a spreadsheet by hand, and mistakes slip through."
