@@ -1,0 +1,410 @@
+{
+  "name": "Support RAG: Inbox Triage (Claude)",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "in:inbox -category:promotions -category:social",
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "id": "4bca1ea7-7c32-4bce-add6-6f1fac6d6053",
+      "name": "New Support Email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst from = ($json.from && $json.from.value && $json.from.value[0]) || {};\nconst body = ($json.text || $json.textPlain || '').slice(0, 4000);\nreturn { json: {\n  messageId: $json.id, threadId: $json.threadId,\n  fromEmail: from.address || '', fromName: from.name || '',\n  subject: $json.subject || '(no subject)', body,\n  embedText: `${$json.subject || ''}\\n${body}`,\n} };\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "dfebadba-ad2d-4769-b64c-bcc0c839155d",
+      "name": "Prep Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'models/gemini-embedding-001', taskType: 'RETRIEVAL_QUERY', outputDimensionality: 768, content: { parts: [{ text: $json.embedText }] } }) }}",
+        "options": {}
+      },
+      "id": "afd14bd8-e516-46c5-85b8-d069d0a102fc",
+      "name": "Gemini: Embed Question",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn { json: { embedding: '[' + $json.embedding.values.join(',') + ']' } };\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "4481fda1-67d6-40e4-a5ba-1509397ad597",
+      "name": "Query Vector",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select coalesce(json_agg(t), '[]'::json) as matches from (select title, content, 1 - (embedding <=> $1::vector) as similarity from help_chunks order by embedding <=> $1::vector limit 3) t;",
+        "options": {
+          "queryReplacement": "={{ [$json.embedding] }}"
+        }
+      },
+      "id": "64278fb2-1251-4b6d-bec2-9663894e6df7",
+      "name": "Search Help Docs",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst email = $('Prep Email').item.json;\nconst matches = $json.matches || [];\nconst MIN_SIMILARITY = 0.6;\nconst good = matches.filter(m => m.similarity >= MIN_SIMILARITY);\nconst context = good.map((m, i) => `[${i + 1}] ${m.title}: ${m.content}`).join('\\n');\n\nconst system = `You triage customer support emails and draft replies.\nAnswer ONLY from the help docs provided. If the docs do not answer the question, set answerable to false and reply to \"\".\nReturn ONLY JSON with keys: category (\"billing\" | \"account\" | \"how_to\" | \"bug\" | \"other\"),\nurgency (\"low\" | \"medium\" | \"high\"), sentiment (\"positive\" | \"neutral\" | \"angry\"),\nanswerable (boolean), reply (string, plain text, friendly, under 120 words, signed \"Support Team\"),\nsources (array of doc titles you used).`;\n\nreturn { json: { ...email, retrieved: good.map(m => m.title), claudeRequest: {\n  model: 'claude-haiku-5-5',\n  max_tokens: 700,\n  system,\n  messages: [{ role: 'user', content: `HELP DOCS:\\n${context || '(no relevant docs found)'}\\n\\nEMAIL FROM ${email.fromName} <${email.fromEmail}>\\nSubject: ${email.subject}\\n\\n${email.body}` }],\n} } };\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "12af3703-e03e-4511-b4ed-a62ef81326ee",
+      "name": "Build Claude Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.claudeRequest) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "d9877f6c-06dd-4c88-a7c0-bad5ab7e9ec2",
+      "name": "Claude: Triage and Draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst email = $('Build Claude Request').item.json;\nconst raw = ($json.content && $json.content[0] && $json.content[0].text) || '';\nlet ai = null;\ntry { ai = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) {}\n\nconst res = {\n  threadId: email.threadId, fromEmail: email.fromEmail, fromName: email.fromName, subject: email.subject,\n  category: (ai && ai.category) || 'other',\n  urgency: (ai && ai.urgency) || 'high',\n  sentiment: (ai && ai.sentiment) || 'neutral',\n  // Guardrail: no retrieved docs means no draft, whatever the model says\n  answerable: !!(ai && ai.answerable && email.retrieved.length > 0 && ai.reply),\n  reply: (ai && ai.reply) || '',\n  sources: ((ai && ai.sources) || []).join(', '),\n};\nres.needs_human = !res.answerable;\nres.escalate = res.urgency === 'high' || res.sentiment === 'angry';\nreturn { json: res };\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "4bd70045-451c-4434-afa3-8d2e9c081ebd",
+      "name": "Parse and Guard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "1ac69dba-8977-45cf-8f7e-1d2f01b14fbf",
+              "leftValue": "={{ $json.answerable }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f284094c-e5fb-48f0-8580-8e69e38de5b6",
+      "name": "Answerable?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Re: {{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.reply }}",
+        "options": {
+          "threadId": "={{ $json.threadId }}",
+          "sendTo": "={{ $json.fromEmail }}"
+        }
+      },
+      "id": "b3364b1b-84f4-4c58-8cb1-3941544175c8",
+      "name": "Gmail: Create Draft Reply",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1980,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hooks.slack.com/services/REPLACE_ME",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: `\ud83d\ude4b Needs a human: \"${$json.subject}\" from ${$json.fromEmail} (${$json.category}). Docs do not cover it.` }) }}",
+        "options": {}
+      },
+      "id": "10169bc5-e64c-4750-9a80-4463ea72938b",
+      "name": "Slack: Needs Human",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "5ff5a859-cd92-482f-8c02-fd2221160723",
+              "leftValue": "={{ $json.escalate }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e6104b58-ba11-4d51-ab87-9657d53f6c0b",
+      "name": "Urgent or Angry?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hooks.slack.com/services/REPLACE_ME",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: `\ud83d\udea8 ${$json.urgency} urgency / ${$json.sentiment}: \"${$json.subject}\" from ${$json.fromEmail}` }) }}",
+        "options": {}
+      },
+      "id": "c96a070a-63fd-4381-a4f3-7c178093618f",
+      "name": "Slack: Escalation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        460
+      ]
+    }
+  ],
+  "connections": {
+    "New Support Email": {
+      "main": [
+        [
+          {
+            "node": "Prep Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep Email": {
+      "main": [
+        [
+          {
+            "node": "Gemini: Embed Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini: Embed Question": {
+      "main": [
+        [
+          {
+            "node": "Query Vector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Vector": {
+      "main": [
+        [
+          {
+            "node": "Search Help Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Help Docs": {
+      "main": [
+        [
+          {
+            "node": "Build Claude Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Claude Request": {
+      "main": [
+        [
+          {
+            "node": "Claude: Triage and Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: Triage and Draft": {
+      "main": [
+        [
+          {
+            "node": "Parse and Guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse and Guard": {
+      "main": [
+        [
+          {
+            "node": "Answerable?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Urgent or Angry?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answerable?": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Create Draft Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack: Needs Human",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Urgent or Angry?": {
+      "main": [
+        [
+          {
+            "node": "Slack: Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

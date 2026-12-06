@@ -1,0 +1,133 @@
+{
+  "name": "Support RAG: Ingest Help Docs",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "fd702479-c886-4a6c-81eb-90d558e1b0a6",
+      "name": "Run Ingest",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Sample help center for a fictional SaaS. Replace with a client's real docs.\nconst docs = [\n  { title: 'Reset password', content: 'To reset your password, go to the login page and click \"Forgot password\". We email a reset link that expires in 30 minutes. If it does not arrive, check spam or contact support.' },\n  { title: 'Refund policy', content: 'Annual plans can be refunded in full within 14 days of purchase. Monthly plans are not refunded, but you can cancel anytime and keep access until the end of the billing period.' },\n  { title: 'Cancel subscription', content: 'Go to Settings > Billing > Cancel plan. Your data is kept for 30 days after cancellation, then permanently deleted.' },\n  { title: 'Export data', content: 'You can export all projects as CSV or JSON from Settings > Data > Export. Large exports are emailed to you as a download link within 15 minutes.' },\n  { title: 'Plan limits', content: 'Starter plan: 3 users and 10 projects. Pro plan: 20 users and unlimited projects. Enterprise: unlimited users, SSO and a dedicated support manager.' },\n  { title: 'Invite teammates', content: 'Admins can invite teammates from Settings > Team > Invite. Invites expire after 7 days. Each invited user counts toward your plan user limit once they accept.' },\n];\nreturn docs.map(d => ({ json: { ...d, embedText: `${d.title}\\n${d.content}` } }));\n"
+      },
+      "id": "985eb5c9-ce8f-44fc-aee4-3dab5606e532",
+      "name": "Load Help Docs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'models/gemini-embedding-001', taskType: 'RETRIEVAL_DOCUMENT', outputDimensionality: 768, content: { parts: [{ text: $json.embedText }] } }) }}",
+        "options": {}
+      },
+      "id": "394b21b4-9218-4103-820e-cac324f5cebb",
+      "name": "Gemini: Embed Doc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn { json: { title: $('Load Help Docs').item.json.title, content: $('Load Help Docs').item.json.content,\n  embedding: '[' + $json.embedding.values.join(',') + ']' } };\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "d1390ae9-1b6e-435e-9c8c-4c4a4a87f62b",
+      "name": "To Vector",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into help_chunks (title, content, embedding) values ($1, $2, $3::vector);",
+        "options": {
+          "queryReplacement": "={{ [$json.title, $json.content, $json.embedding] }}"
+        }
+      },
+      "id": "c0adede2-7bde-444a-9e78-7bb745efe638",
+      "name": "Save to Supabase",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Run Ingest": {
+      "main": [
+        [
+          {
+            "node": "Load Help Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Help Docs": {
+      "main": [
+        [
+          {
+            "node": "Gemini: Embed Doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini: Embed Doc": {
+      "main": [
+        [
+          {
+            "node": "To Vector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "To Vector": {
+      "main": [
+        [
+          {
+            "node": "Save to Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
