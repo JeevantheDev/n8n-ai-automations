@@ -65,7 +65,7 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
   <div class="head">
     <div><h1>Inbox Autopilot for Kite Labs</h1>
     <p class="note" style="font-size:15px;margin:6px 0 0;max-width:64ch">Kite Labs is a small software studio. Leads, support emails and invoices all land in one inbox. Three AI workflows sort them, so the founder only handles what needs a decision.</p></div>
-    <div class="right"><div style="display:flex;gap:8px;align-items:center"><button class="tourBtn keyBtn" id="keyBtn" type="button"></button><button class="tourBtn" id="tourBtn" type="button"></button><div class="theme" role="group" aria-label="Theme"><button data-th="light" aria-label="Light theme"></button><button data-th="dark" aria-label="Dark theme"></button><button data-th="auto" aria-label="Match system"></button></div></div><div id="conn">Connecting…</div></div>
+    <div class="right"><div style="display:flex;gap:8px;align-items:center"><button class="tourBtn keyBtn" id="gBtn" type="button" hidden></button><button class="tourBtn keyBtn" id="keyBtn" type="button"></button><button class="tourBtn" id="tourBtn" type="button"></button><div class="theme" role="group" aria-label="Theme"><button data-th="light" aria-label="Light theme"></button><button data-th="dark" aria-label="Dark theme"></button><button data-th="auto" aria-label="Match system"></button></div></div><div id="conn">Connecting…</div></div>
   </div>
   <div class="story">
     <div><b data-ic="user">Sales</b><span>Scores every enquiry, hot leads first</span></div>
@@ -638,7 +638,45 @@ if(window.claude&&claude.use){
  claude.use('sample').then(s=>{sample=s;status();if(!busy)drawTrigger();let seen='1';try{seen=localStorage.getItem('toured')}catch(e){}if(!seen)setTimeout(()=>{if(!T&&!busy)tourStart()},700)});
  claude.use('mcp').then(m=>{mcp=m;drive=m;status();if(!busy)show()});
  claude.use('downloads').then(d=>{dl=d;if(!busy)drawLog()});
-}else standalone();
+}else setTimeout(standalone,0);
+const GCID='';/* Google OAuth Web client ID, e.g. 1234-abc.apps.googleusercontent.com */
+function googleSetup(){
+ const btn=$('gBtn');if(!GCID){btn.hidden=true;return}btn.hidden=false;
+ let tok=null,client=null;const G='https://gmail.googleapis.com/gmail/v1/users/me/';
+ const label=()=>{btn.innerHTML=ic('mail',14)+(tok?'Google connected':'Connect Google')};label();
+ const api=async(url,opt={})=>{const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+tok,...(opt.headers||{})}});if(r.status===401){tok=null;mcp=drive=null;label();status2();show();throw new Error('Google session expired. Connect Google again.')}const j=r.status===204?{}:await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'Google API error '+r.status);return j};
+ const b64u=str=>btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ const dec=d=>{try{return decodeURIComponent(escape(atob(d.replace(/-/g,'+').replace(/_/g,'/'))))}catch(e){return ''}};
+ const hdr=(m,n)=>((m.payload&&m.payload.headers)||[]).find(h=>h.name.toLowerCase()===n.toLowerCase())?.value||'';
+ const addr=v=>{const m=String(v).match(/<([^>]+)>/);return(m?m[1]:v).trim()};
+ const walk=(pt,out)=>{if(!pt)return;if(pt.filename&&pt.body&&pt.body.attachmentId)out.att.push({id:pt.body.attachmentId,filename:pt.filename,mimeType:pt.mimeType});else if(pt.mimeType==='text/plain'&&pt.body&&pt.body.data&&!out.text)out.text=dec(pt.body.data);else if(pt.mimeType==='text/html'&&pt.body&&pt.body.data&&!out.html)out.html=dec(pt.body.data);(pt.parts||[]).forEach(x=>walk(x,out))};
+ const T={
+  search_threads:async({query,pageSize})=>{const l=await api(G+'messages?maxResults='+(pageSize||10)+'&q='+encodeURIComponent(query||''));
+   const ms=await Promise.all((l.messages||[]).map(x=>api(G+'messages/'+x.id+'?format=metadata&metadataHeaders=Subject&metadataHeaders=From')));
+   return{threads:ms.map(m=>({id:m.threadId,messages:[{id:m.id,subject:hdr(m,'Subject'),sender:addr(hdr(m,'From')),snippet:m.snippet,date:new Date(+m.internalDate).toISOString()}]}))}},
+  get_message:async({messageId,messageFormat})=>{if(messageFormat==='RAW'){const m=await api(G+'messages/'+messageId+'?format=raw');return{raw:m.raw}}
+   const m=await api(G+'messages/'+messageId+'?format=full');const o={att:[],text:'',html:''};walk(m.payload,o);
+   return{id:m.id,threadId:m.threadId,subject:hdr(m,'Subject'),sender:addr(hdr(m,'From')),date:new Date(+m.internalDate).toISOString(),snippet:m.snippet,plaintextBody:o.text||o.html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()||m.snippet,attachments:o.att}},
+  create_draft:async({to,subject,body,replyToMessageId})=>{let tid,mid='';if(replyToMessageId){const m=await api(G+'messages/'+replyToMessageId+'?format=metadata&metadataHeaders=Message-ID');tid=m.threadId;mid=hdr(m,'Message-ID')}
+   const subj=/[^\x00-\x7F]/.test(subject)?'=?UTF-8?B?'+btoa(unescape(encodeURIComponent(subject)))+'?=':subject;
+   const raw=b64u([`To: ${to.join(', ')}`,`Subject: ${subj}`,'MIME-Version: 1.0','Content-Type: text/plain; charset="UTF-8"',...(mid?[`In-Reply-To: ${mid}`,`References: ${mid}`]:[]),'',body].join('\r\n'));
+   const d=await api(G+'drafts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:{raw,...(tid?{threadId:tid}:{})}})});return{id:d.id,viewUrl:'https://mail.google.com/mail/u/0/#drafts'}},
+  list_labels:async()=>{const r=await api(G+'labels');return{labels:(r.labels||[]).map(l=>({id:l.id,name:l.name}))}},
+  create_label:async({displayName})=>api(G+'labels',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:displayName,labelListVisibility:'labelShow',messageListVisibility:'show'})}),
+  label_message:async({messageId,labelIds})=>api(G+'messages/'+messageId+'/modify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({addLabelIds:labelIds})}),
+  create_file:async({title,textContent})=>{const bd='kb'+Date.now();const meta={name:title,mimeType:'application/vnd.google-apps.spreadsheet'};
+   const bodyStr=`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: text/csv\r\n\r\n${textContent}\r\n--${bd}--`;
+   const f=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:bodyStr});return{id:f.id,webViewLink:f.webViewLink||'https://docs.google.com/spreadsheets/d/'+f.id}}};
+ const shim={callTool:async(server,tool,input)=>{if(!T[tool])throw new Error('Not supported: '+tool);return{payload:await T[tool](input||{})}},
+  watchTool:(server,tool,input,handler,opts)=>{let live=true;const tick=async()=>{if(!live)return;try{handler({type:'data',result:{payload:await T[tool](input||{})}})}catch(e){handler({type:'error',error:e})}};tick();const iv=setInterval(tick,(opts&&opts.refetchInterval)||30000);return()=>{live=false;clearInterval(iv)}}};
+ const status2=()=>{const c=$('conn');if(tok)c.insertAdjacentHTML('beforeend',' · <b>●</b> Google connected')};
+ const connect=()=>{if(!window.google||!google.accounts){btn.textContent='Loading Google…';return}
+  client=client||google.accounts.oauth2.initTokenClient({client_id:GCID,scope:'https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/drive.file',
+   callback:r=>{if(r.error){$('conn').textContent='Google sign-in failed: '+r.error;return}tok=r.access_token;mcp=drive=shim;label();$('conn').innerHTML=$('conn').innerHTML.replace(/ · <b>●<\/b> Google connected/,'');status2();$('trigger').dataset.tab='';show()}});
+  client.requestAccessToken()};
+ btn.onclick=()=>{if(tok){if(google&&google.accounts)google.accounts.oauth2.revoke(tok,()=>{});tok=null;mcp=drive=null;label();$('trigger').dataset.tab='';show();$('keyBtn').click&&0;return}connect()};
+ const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;document.head.appendChild(sc);
+}
 function standalone(){
  document.body.classList.add('standalone');
  const REC=[["Priya Shah", {"score": 85, "tier": "hot", "budget": "around $4,000", "timeline": "live before end of January", "intent": "Wants a support chatbot on their Shopify store, trained on their FAQ.", "missing_info": ["Format and size of the FAQ content", "Which channels the chatbot should cover", "Expected monthly ticket volume"], "reply_draft": "Hi Priya, thanks for reaching out. A Shopify support chatbot trained on your FAQ fits your budget and a January launch is realistic. Could you share your FAQ (or a link) and roughly how many tickets you get a month? I can then send a short plan and timeline this week."}], ["Tom Becker", {"score": 55, "tier": "warm", "budget": null, "timeline": null, "intent": "Exploring automation for sorting incoming client emails.", "missing_info": ["Budget range", "Timeline", "Monthly email volume", "Current email or case tools"], "reply_draft": "Hi Tom, happy to explain. We set up AI that reads incoming client emails, sorts them by matter and urgency, and drafts replies for your team to approve. Would a 20-minute call this week work to look at your current setup and volumes?"}], ["SEO Pro", {"score": 3, "tier": "cold", "budget": null, "timeline": null, "intent": "Unsolicited SEO sales pitch, not a project enquiry.", "missing_info": ["Actual project need"], "reply_draft": ""}], ["How do I get my money back", {"category": "billing", "urgency": "medium", "sentiment": "neutral", "answerable": true, "reply": "Hi Maya,\n\nThanks for getting in touch. Annual plans can be refunded in full within 14 days of purchase, so at 5 days you are well within that window. Reply to this email to confirm and we will process the full refund. If you would rather keep access until the end of the term, you can also cancel from Settings > Billing > Cancel plan.\n\nSupport Team", "sources": ["Refund policy", "Cancel subscription"]}], ["Locked out AGAIN", {"category": "account", "urgency": "high", "sentiment": "angry", "answerable": true, "reply": "Hi Dev,\n\nI am sorry you have been locked out again, and I understand your team is blocked. Reset links expire 30 minutes after they are sent, so the last one may have timed out. Please request a new link from the login page with \"Forgot password\" and use it straight away. If it does not arrive, check your spam folder, and reply here so we can step in right away.\n\nSupport Team", "sources": ["Reset password"]}], ["GDPR data processing agreement", {"category": "other", "urgency": "medium", "sentiment": "neutral", "answerable": false, "reply": "", "sources": []}], ["NW-2026-1142", {"vendor": "Northwind Cloud Services", "invoice_number": "NW-2026-1142", "invoice_date": "2026-11-28", "due_date": "2026-12-28", "currency": "USD", "line_items": [{"description": "API hosting (Nov)", "quantity": 1, "unit_price": 420, "amount": 420}, {"description": "Managed Postgres", "quantity": 1, "unit_price": 180, "amount": 180}, {"description": "Support hours", "quantity": 6, "unit_price": 45, "amount": 270}], "subtotal": 870, "tax": 69.6, "total": 939.6}], ["NW-2026-1143", {"vendor": "Northwind Cloud Services", "invoice_number": "NW-2026-1143", "invoice_date": "2026-11-28", "due_date": "2026-12-28", "currency": "USD", "line_items": [{"description": "API hosting (Nov)", "quantity": 1, "unit_price": 420, "amount": 420}, {"description": "Managed Postgres", "quantity": 1, "unit_price": 180, "amount": 180}, {"description": "Support hours", "quantity": 6, "unit_price": 45, "amount": 270}], "subtotal": 870, "tax": 69.6, "total": 1012.4}]];
@@ -653,7 +691,7 @@ function standalone(){
   const close=()=>{$('kv').remove();$('kp').remove()};$('kv').onclick=close;$('kCx').onclick=close;
   if($('kRm'))$('kRm').onclick=()=>{AK=null;try{sessionStorage.removeItem('ak')}catch(e){}st();close()};
   $('kOk').onclick=()=>{const v=$('kIn').value.trim();if(v){AK=v;try{sessionStorage.setItem('ak',v)}catch(e){}}st();close()};$('kIn').focus()};
- st();show();drawLog();
+ st();show();drawLog();googleSetup();
  let seen='1';try{seen=localStorage.getItem('toured')}catch(e){}if(!seen)setTimeout(()=>{if(!T&&!busy)tourStart()},700);
 }
 }

@@ -16,6 +16,8 @@
 
 An interactive version of all three workflows, with a guided tour. It runs in replay mode with recorded AI responses, or live if you add your own Claude API key (kept only in your browser tab). The page source is `docs/index.html`.
 
+**Connect Google (optional, full end to end):** set `GCID` in `docs/index.html` to a Google OAuth Web client ID. Visitors can then sign in with Google, and the page reads their Gmail (label `Support` / `Invoices`), saves real reply drafts, adds labels, and exports the run log to a real Google Sheet. Scopes used: `gmail.modify`, `drive.file`.
+
 | # | Project | Stack | Shows clients |
 |---|---------|-------|---------------|
 | 1 | AI Lead Qualifier | Webhook, Claude Haiku, Google Sheets, Gmail alert | Structured AI output, validation, no lead ever dropped |
