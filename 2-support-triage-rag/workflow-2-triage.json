@@ -17,7 +17,7 @@
         },
         "options": {}
       },
-      "id": "4bca1ea7-7c32-4bce-add6-6f1fac6d6053",
+      "id": "dc2443ea-08e2-43b6-9f33-e814d7483af2",
       "name": "New Support Email",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
@@ -31,7 +31,7 @@
         "jsCode": "\nconst from = ($json.from && $json.from.value && $json.from.value[0]) || {};\nconst body = ($json.text || $json.textPlain || '').slice(0, 4000);\nreturn { json: {\n  messageId: $json.id, threadId: $json.threadId,\n  fromEmail: from.address || '', fromName: from.name || '',\n  subject: $json.subject || '(no subject)', body,\n  embedText: `${$json.subject || ''}\\n${body}`,\n} };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "dfebadba-ad2d-4769-b64c-bcc0c839155d",
+      "id": "8228da3c-e24c-4bf0-b964-3ef3f3fd5102",
       "name": "Prep Email",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -51,7 +51,7 @@
         "jsonBody": "={{ JSON.stringify({ model: 'models/gemini-embedding-001', taskType: 'RETRIEVAL_QUERY', outputDimensionality: 768, content: { parts: [{ text: $json.embedText }] } }) }}",
         "options": {}
       },
-      "id": "afd14bd8-e516-46c5-85b8-d069d0a102fc",
+      "id": "71d324bb-e710-4a25-9037-d49b168896d6",
       "name": "Gemini: Embed Question",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -68,7 +68,7 @@
         "jsCode": "\nreturn { json: { embedding: '[' + $json.embedding.values.join(',') + ']' } };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "4481fda1-67d6-40e4-a5ba-1509397ad597",
+      "id": "3672d7d2-f19f-4e61-ba01-b7206a589239",
       "name": "Query Vector",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -85,7 +85,7 @@
           "queryReplacement": "={{ [$json.embedding] }}"
         }
       },
-      "id": "64278fb2-1251-4b6d-bec2-9663894e6df7",
+      "id": "100bbd9b-7b04-411d-a649-adcdf80c44f1",
       "name": "Search Help Docs",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
@@ -96,10 +96,10 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst email = $('Prep Email').item.json;\nconst matches = $json.matches || [];\nconst MIN_SIMILARITY = 0.6;\nconst good = matches.filter(m => m.similarity >= MIN_SIMILARITY);\nconst context = good.map((m, i) => `[${i + 1}] ${m.title}: ${m.content}`).join('\\n');\n\nconst system = `You triage customer support emails and draft replies.\nAnswer ONLY from the help docs provided. If the docs do not answer the question, set answerable to false and reply to \"\".\nReturn ONLY JSON with keys: category (\"billing\" | \"account\" | \"how_to\" | \"bug\" | \"other\"),\nurgency (\"low\" | \"medium\" | \"high\"), sentiment (\"positive\" | \"neutral\" | \"angry\"),\nanswerable (boolean), reply (string, plain text, friendly, under 120 words, signed \"Support Team\"),\nsources (array of doc titles you used).`;\n\nreturn { json: { ...email, retrieved: good.map(m => m.title), claudeRequest: {\n  model: 'claude-haiku-5-5',\n  max_tokens: 700,\n  system,\n  messages: [{ role: 'user', content: `HELP DOCS:\\n${context || '(no relevant docs found)'}\\n\\nEMAIL FROM ${email.fromName} <${email.fromEmail}>\\nSubject: ${email.subject}\\n\\n${email.body}` }],\n} } };\n",
+        "jsCode": "\nconst email = $('Prep Email').item.json;\nconst matches = $json.matches || [];\nconst MIN_SIMILARITY = 0.6;\nconst good = matches.filter(m => m.similarity >= MIN_SIMILARITY);\nconst context = good.map((m, i) => `[${i + 1}] ${m.title}: ${m.content}`).join('\\n');\n\nconst system = `You triage customer support emails and draft replies.\nAnswer ONLY from the help docs provided. If the docs do not answer the question, set answerable to false and reply to \"\".\nReturn ONLY JSON with keys: category (\"billing\" | \"account\" | \"how_to\" | \"bug\" | \"other\"),\nurgency (\"low\" | \"medium\" | \"high\"), sentiment (\"positive\" | \"neutral\" | \"angry\"),\nanswerable (boolean), reply (string, plain text, friendly, under 120 words, signed \"Support Team\"),\nsources (array of doc titles you used).`;\n\nreturn { json: { ...email, retrieved: good.map(m => m.title), claudeRequest: {\n  model: 'claude-haiku-5-5',\n  max_tokens: 2000,\n  system,\n  messages: [{ role: 'user', content: `HELP DOCS:\\n${context || '(no relevant docs found)'}\\n\\nEMAIL FROM ${email.fromName} <${email.fromEmail}>\\nSubject: ${email.subject}\\n\\n${email.body}` }],\n} } };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "12af3703-e03e-4511-b4ed-a62ef81326ee",
+      "id": "1c79f656-10be-4561-ba47-ae8e74c4bde6",
       "name": "Build Claude Request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -130,7 +130,7 @@
           "timeout": 60000
         }
       },
-      "id": "d9877f6c-06dd-4c88-a7c0-bad5ab7e9ec2",
+      "id": "824f98db-b5a1-4450-a499-c671018e3890",
       "name": "Claude: Triage and Draft",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -144,10 +144,10 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst email = $('Build Claude Request').item.json;\nconst raw = ($json.content && $json.content[0] && $json.content[0].text) || '';\nlet ai = null;\ntry { ai = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) {}\n\nconst res = {\n  threadId: email.threadId, fromEmail: email.fromEmail, fromName: email.fromName, subject: email.subject,\n  category: (ai && ai.category) || 'other',\n  urgency: (ai && ai.urgency) || 'high',\n  sentiment: (ai && ai.sentiment) || 'neutral',\n  // Guardrail: no retrieved docs means no draft, whatever the model says\n  answerable: !!(ai && ai.answerable && email.retrieved.length > 0 && ai.reply),\n  reply: (ai && ai.reply) || '',\n  sources: ((ai && ai.sources) || []).join(', '),\n};\nres.needs_human = !res.answerable;\nres.escalate = res.urgency === 'high' || res.sentiment === 'angry';\nreturn { json: res };\n",
+        "jsCode": "\nconst email = $('Build Claude Request').item.json;\nconst raw = ($json.content || []).filter(c => c.type === 'text').map(c => c.text).join('');\nlet ai = null;\ntry { ai = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) {}\n\nconst res = {\n  threadId: email.threadId, fromEmail: email.fromEmail, fromName: email.fromName, subject: email.subject,\n  category: (ai && ai.category) || 'other',\n  urgency: (ai && ai.urgency) || 'high',\n  sentiment: (ai && ai.sentiment) || 'neutral',\n  // Guardrail: no retrieved docs means no draft, whatever the model says\n  answerable: !!(ai && ai.answerable && email.retrieved.length > 0 && ai.reply),\n  reply: (ai && ai.reply) || '',\n  sources: ((ai && ai.sources) || []).join(', '),\n};\nres.needs_human = !res.answerable;\nres.escalate = res.urgency === 'high' || res.sentiment === 'angry';\nreturn { json: res };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "4bd70045-451c-4434-afa3-8d2e9c081ebd",
+      "id": "69b8ac9a-ec38-42fb-98df-28f1d49d61bd",
       "name": "Parse and Guard",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -166,7 +166,7 @@
           },
           "conditions": [
             {
-              "id": "1ac69dba-8977-45cf-8f7e-1d2f01b14fbf",
+              "id": "0b328a7c-f9e5-42fa-894e-e51006754fae",
               "leftValue": "={{ $json.answerable }}",
               "rightValue": true,
               "operator": {
@@ -180,7 +180,7 @@
         },
         "options": {}
       },
-      "id": "f284094c-e5fb-48f0-8580-8e69e38de5b6",
+      "id": "8e233ab8-9782-41a8-bed7-f1ae65703c46",
       "name": "Answerable?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
@@ -200,7 +200,7 @@
           "sendTo": "={{ $json.fromEmail }}"
         }
       },
-      "id": "b3364b1b-84f4-4c58-8cb1-3941544175c8",
+      "id": "10ba358c-c19f-4056-bb13-c8f950ffd494",
       "name": "Gmail: Create Draft Reply",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -218,7 +218,7 @@
         "jsonBody": "={{ JSON.stringify({ text: `\ud83d\ude4b Needs a human: \"${$json.subject}\" from ${$json.fromEmail} (${$json.category}). Docs do not cover it.` }) }}",
         "options": {}
       },
-      "id": "10169bc5-e64c-4750-9a80-4463ea72938b",
+      "id": "4c5daee7-333c-4c94-b22e-8a281d9d0167",
       "name": "Slack: Needs Human",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -237,7 +237,7 @@
           },
           "conditions": [
             {
-              "id": "5ff5a859-cd92-482f-8c02-fd2221160723",
+              "id": "fb5a9352-84e4-4255-af0a-1c7ddfe6de2c",
               "leftValue": "={{ $json.escalate }}",
               "rightValue": true,
               "operator": {
@@ -251,7 +251,7 @@
         },
         "options": {}
       },
-      "id": "e6104b58-ba11-4d51-ab87-9657d53f6c0b",
+      "id": "67dc0415-fede-4c4b-bd73-c45b79bc36dd",
       "name": "Urgent or Angry?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
@@ -269,7 +269,7 @@
         "jsonBody": "={{ JSON.stringify({ text: `\ud83d\udea8 ${$json.urgency} urgency / ${$json.sentiment}: \"${$json.subject}\" from ${$json.fromEmail}` }) }}",
         "options": {}
       },
-      "id": "c96a070a-63fd-4381-a4f3-7c178093618f",
+      "id": "3095c53e-bdad-4d1e-b014-c7392ce53ead",
       "name": "Slack: Escalation",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,

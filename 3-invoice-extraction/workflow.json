@@ -19,7 +19,7 @@
           "downloadAttachments": true
         }
       },
-      "id": "808dd96f-a574-43e2-8155-80d6d1533eca",
+      "id": "f226378c-2eff-4f0d-93ef-e63e794b8029",
       "name": "New Invoice Email",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
@@ -30,9 +30,9 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst items = $input.all();\nconst out = [];\nfor (let i = 0; i < items.length; i++) {\n  const item = items[i];\n  const key = Object.keys(item.binary || {}).find(k => (item.binary[k].mimeType || '').includes('pdf'));\n  if (!key) continue;\n  const buf = await this.helpers.getBinaryDataBuffer(i, key);\n  const system = `You extract data from invoices. Return ONLY JSON with keys:\nvendor, invoice_number, invoice_date (YYYY-MM-DD), due_date (YYYY-MM-DD or null), currency,\nline_items (array of {description, quantity, unit_price, amount}), subtotal, tax, total.\nNumbers must be plain numbers. If a field is not on the document, use null. Never guess.`;\n  out.push({ json: {\n    file_name: item.binary[key].fileName || 'invoice.pdf',\n    email_from: (item.json.from && item.json.from.value && item.json.from.value[0] && item.json.from.value[0].address) || '',\n    claudeRequest: {\n      model: 'claude-haiku-5-5',\n      max_tokens: 1500,\n      system,\n      messages: [{ role: 'user', content: [\n        { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') } },\n        { type: 'text', text: 'Extract this invoice.' },\n      ] }],\n    },\n  } });\n}\nreturn out;\n"
+        "jsCode": "\nconst items = $input.all();\nconst out = [];\nfor (let i = 0; i < items.length; i++) {\n  const item = items[i];\n  const key = Object.keys(item.binary || {}).find(k => (item.binary[k].mimeType || '').includes('pdf'));\n  if (!key) continue;\n  const buf = await this.helpers.getBinaryDataBuffer(i, key);\n  const system = `You extract data from invoices. Return ONLY JSON with keys:\nvendor, invoice_number, invoice_date (YYYY-MM-DD), due_date (YYYY-MM-DD or null), currency,\nline_items (array of {description, quantity, unit_price, amount}), subtotal, tax, total.\nNumbers must be plain numbers. If a field is not on the document, use null. Never guess.`;\n  out.push({ json: {\n    file_name: item.binary[key].fileName || 'invoice.pdf',\n    email_from: (item.json.from && item.json.from.value && item.json.from.value[0] && item.json.from.value[0].address) || '',\n    claudeRequest: {\n      model: 'claude-haiku-5-5',\n      max_tokens: 4000,\n      system,\n      messages: [{ role: 'user', content: [\n        { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') } },\n        { type: 'text', text: 'Extract this invoice.' },\n      ] }],\n    },\n  } });\n}\nreturn out;\n"
       },
-      "id": "32192e78-bf5a-4083-a4b9-e244b31c7adf",
+      "id": "5324771a-ff55-4658-b807-8e4ac8c14e05",
       "name": "Prepare PDF for Claude",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -63,7 +63,7 @@
           "timeout": 60000
         }
       },
-      "id": "36a01cea-3cdf-4063-9a98-f72de25d3748",
+      "id": "936e6b77-efd8-4a1a-ab21-bb68902bc5ba",
       "name": "Claude: Extract Invoice",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -77,10 +77,10 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst src = $('Prepare PDF for Claude').item.json;\nconst raw = ($json.content && $json.content[0] && $json.content[0].text) || '';\nlet inv = null;\ntry { inv = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) {}\n\nconst issues = [];\nconst num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);\nconst close = (a, b) => Math.abs(a - b) <= 0.01;\n\nif (!inv) {\n  issues.push('AI output unreadable');\n  inv = {};\n} else {\n  for (const f of ['vendor', 'invoice_number', 'invoice_date', 'total']) {\n    if (inv[f] === null || inv[f] === undefined || inv[f] === '') issues.push(`missing ${f}`);\n  }\n  const lines = Array.isArray(inv.line_items) ? inv.line_items : [];\n  const subtotal = num(inv.subtotal), tax = num(inv.tax) || 0, total = num(inv.total);\n  for (const l of lines) {\n    const q = num(l.quantity), p = num(l.unit_price), a = num(l.amount);\n    if (q !== null && p !== null && a !== null && !close(q * p, a)) issues.push(`line \"${l.description}\": ${q} x ${p} != ${a}`);\n  }\n  const lineSum = lines.reduce((s, l) => s + (num(l.amount) || 0), 0);\n  if (subtotal !== null && lines.length && !close(lineSum, subtotal)) issues.push(`line items sum ${lineSum.toFixed(2)} != subtotal ${subtotal}`);\n  if (subtotal !== null && total !== null && !close(subtotal + tax, total)) issues.push(`subtotal + tax ${(subtotal + tax).toFixed(2)} != total ${total}`);\n}\n\nreturn { json: {\n  processed_at: new Date().toISOString(),\n  file_name: src.file_name, email_from: src.email_from,\n  vendor: inv.vendor || '', invoice_number: inv.invoice_number || '',\n  invoice_date: inv.invoice_date || '', due_date: inv.due_date || '',\n  currency: inv.currency || '', subtotal: inv.subtotal ?? '', tax: inv.tax ?? '', total: inv.total ?? '',\n  line_count: Array.isArray(inv.line_items) ? inv.line_items.length : 0,\n  valid: issues.length === 0,\n  issues: issues.join('; '),\n} };\n",
+        "jsCode": "\nconst src = $('Prepare PDF for Claude').item.json;\nconst raw = ($json.content || []).filter(c => c.type === 'text').map(c => c.text).join('');\nlet inv = null;\ntry { inv = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) {}\n\nconst issues = [];\nconst num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);\nconst close = (a, b) => Math.abs(a - b) <= 0.01;\n\nif (!inv) {\n  issues.push('AI output unreadable');\n  inv = {};\n} else {\n  for (const f of ['vendor', 'invoice_number', 'invoice_date', 'total']) {\n    if (inv[f] === null || inv[f] === undefined || inv[f] === '') issues.push(`missing ${f}`);\n  }\n  const lines = Array.isArray(inv.line_items) ? inv.line_items : [];\n  const subtotal = num(inv.subtotal), tax = num(inv.tax) || 0, total = num(inv.total);\n  for (const l of lines) {\n    const q = num(l.quantity), p = num(l.unit_price), a = num(l.amount);\n    if (q !== null && p !== null && a !== null && !close(q * p, a)) issues.push(`line \"${l.description}\": ${q} x ${p} != ${a}`);\n  }\n  const lineSum = lines.reduce((s, l) => s + (num(l.amount) || 0), 0);\n  if (subtotal !== null && lines.length && !close(lineSum, subtotal)) issues.push(`line items sum ${lineSum.toFixed(2)} != subtotal ${subtotal}`);\n  if (subtotal !== null && total !== null && !close(subtotal + tax, total)) issues.push(`subtotal + tax ${(subtotal + tax).toFixed(2)} != total ${total}`);\n}\n\nreturn { json: {\n  processed_at: new Date().toISOString(),\n  file_name: src.file_name, email_from: src.email_from,\n  vendor: inv.vendor || '', invoice_number: inv.invoice_number || '',\n  invoice_date: inv.invoice_date || '', due_date: inv.due_date || '',\n  currency: inv.currency || '', subtotal: inv.subtotal ?? '', tax: inv.tax ?? '', total: inv.total ?? '',\n  line_count: Array.isArray(inv.line_items) ? inv.line_items.length : 0,\n  valid: issues.length === 0,\n  issues: issues.join('; '),\n} };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "68126227-476a-400d-82a0-abb10863013d",
+      "id": "375f5120-b88f-4244-ae3c-b9daf11e1e99",
       "name": "Validate Totals",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -99,7 +99,7 @@
           },
           "conditions": [
             {
-              "id": "1fb49712-7ed6-4f84-8476-c47c9ceb7094",
+              "id": "ca27b449-0eb4-44a3-b2fc-0e2a8bac53e6",
               "leftValue": "={{ $json.valid }}",
               "rightValue": true,
               "operator": {
@@ -113,7 +113,7 @@
         },
         "options": {}
       },
-      "id": "d6b57de9-9cd9-4a81-a043-0c3e54fabe76",
+      "id": "ea12d1b8-abb0-4ad7-9ed7-d183db6f7c28",
       "name": "All Checks Passed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
@@ -141,7 +141,7 @@
         },
         "options": {}
       },
-      "id": "926b07b6-cbd6-4197-b5fa-cbdbe4ed7d57",
+      "id": "30f08d73-8835-44c3-9b20-04c2ee42cbcb",
       "name": "Sheets: Invoices",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -169,7 +169,7 @@
         },
         "options": {}
       },
-      "id": "aed8b090-d0e7-41b9-828d-637d10311e05",
+      "id": "acf0d835-0be6-47b5-8e0d-ce51c32403ad",
       "name": "Sheets: Review Queue",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -187,7 +187,7 @@
         "jsonBody": "={{ JSON.stringify({ text: `\ud83e\uddfe Invoice needs review: ${$json.file_name} (${$json.vendor || 'unknown vendor'})\\n${$json.issues}` }) }}",
         "options": {}
       },
-      "id": "fb68841d-98b4-46fe-b93e-76235076525b",
+      "id": "d55b1e68-0886-4fb3-a1e3-2d599d10e78e",
       "name": "Slack: Invoice Needs Review",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
