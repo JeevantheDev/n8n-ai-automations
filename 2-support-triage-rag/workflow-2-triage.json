@@ -17,7 +17,7 @@
         },
         "options": {}
       },
-      "id": "56dcdc6e-5b35-43e1-ab13-6eb2519d38c4",
+      "id": "6d60a58b-98c5-4a69-b547-4bbef2137b43",
       "name": "New Support Email",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
@@ -31,7 +31,7 @@
         "jsCode": "\nconst from = ($json.from && $json.from.value && $json.from.value[0]) || {};\nconst body = ($json.text || $json.textPlain || '').slice(0, 4000);\nreturn { json: {\n  messageId: $json.id, threadId: $json.threadId,\n  fromEmail: from.address || '', fromName: from.name || '',\n  subject: $json.subject || '(no subject)', body,\n  embedText: `${$json.subject || ''}\\n${body}`,\n} };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "d03f1333-d11e-4c7b-b8ae-68bba571871c",
+      "id": "eb26c273-33f4-4327-9d69-c780c3c948e8",
       "name": "Prep Email",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -43,16 +43,18 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
+        "url": "https://YOUR_PROJECT_REF.supabase.co/functions/v1/embed",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: 'models/gemini-embedding-001', taskType: 'RETRIEVAL_QUERY', outputDimensionality: 768, content: { parts: [{ text: $json.embedText }] } }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ text: $json.embedText }) }}",
+        "options": {
+          "timeout": 30000
+        }
       },
-      "id": "d581d005-60cb-4441-aac1-ad06f10d6585",
-      "name": "Gemini: Embed Question",
+      "id": "3ef62d72-55d8-4f4b-a770-6cb466019761",
+      "name": "Supabase: Embed Question",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -61,14 +63,14 @@
       ],
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 3000
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
-        "jsCode": "\nreturn { json: { embedding: '[' + $json.embedding.values.join(',') + ']' } };\n",
+        "jsCode": "\nreturn { json: { embedding: '[' + $json.embedding.join(',') + ']' } };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "1f8eb225-cdef-4c6a-8969-e0475539693d",
+      "id": "f09400aa-cdac-406e-b504-d3b576714f21",
       "name": "Query Vector",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -79,27 +81,33 @@
     },
     {
       "parameters": {
-        "operation": "executeQuery",
-        "query": "select coalesce(json_agg(t), '[]'::json) as matches from (select title, content, 1 - (embedding <=> $1::vector) as similarity from help_chunks order by embedding <=> $1::vector limit 3) t;",
-        "options": {
-          "queryReplacement": "={{ [$json.embedding] }}"
-        }
+        "method": "POST",
+        "url": "https://YOUR_PROJECT_REF.supabase.co/rest/v1/rpc/match_help_chunks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query_embedding: $json.embedding, match_count: 3 }) }}",
+        "options": {}
       },
-      "id": "a3dcf94c-0657-4aff-81b3-0b5ef93d810e",
+      "id": "cad82920-59c6-42a4-a052-d5746ba8646a",
       "name": "Search Help Docs",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.5,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         880,
         300
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
-        "jsCode": "\nconst email = $('Prep Email').item.json;\nconst matches = $json.matches || [];\nconst MIN_SIMILARITY = 0.6;\nconst good = matches.filter(m => m.similarity >= MIN_SIMILARITY);\nconst context = good.map((m, i) => `[${i + 1}] ${m.title}: ${m.content}`).join('\\n');\n\nconst system = `You triage customer support emails and draft replies.\nAnswer ONLY from the help docs provided. If the docs do not answer the question, set answerable to false and reply to \"\".\nReturn ONLY JSON with keys: category (\"billing\" | \"account\" | \"how_to\" | \"bug\" | \"other\"),\nurgency (\"low\" | \"medium\" | \"high\"), sentiment (\"positive\" | \"neutral\" | \"angry\"),\nanswerable (boolean), reply (string, plain text, friendly, under 120 words, signed \"Support Team\"),\nsources (array of doc titles you used).`;\n\nreturn { json: { ...email, retrieved: good.map(m => m.title), claudeRequest: {\n  model: 'claude-haiku-5-5',\n  max_tokens: 2000,\n  system,\n  messages: [{ role: 'user', content: `HELP DOCS:\\n${context || '(no relevant docs found)'}\\n\\nEMAIL FROM ${email.fromName} <${email.fromEmail}>\\nSubject: ${email.subject}\\n\\n${email.body}` }],\n} } };\n",
+        "jsCode": "\nconst email = $('Prep Email').item.json;\nconst matches = $json.matches || [];\nconst MIN_SIMILARITY = 0.82; // gte-small scores sit high, so the cut-off is high too\nconst good = matches.filter(m => m.similarity >= MIN_SIMILARITY);\nconst context = good.map((m, i) => `[${i + 1}] ${m.title}: ${m.content}`).join('\\n');\n\nconst system = `You triage customer support emails and draft replies.\nAnswer ONLY from the help docs provided. If the docs do not answer the question, set answerable to false and reply to \"\".\nReturn ONLY JSON with keys: category (\"billing\" | \"account\" | \"how_to\" | \"bug\" | \"other\"),\nurgency (\"low\" | \"medium\" | \"high\"), sentiment (\"positive\" | \"neutral\" | \"angry\"),\nanswerable (boolean), reply (string, plain text, friendly, under 120 words, signed \"Support Team\"),\nsources (array of doc titles you used).`;\n\nreturn { json: { ...email, retrieved: good.map(m => m.title), claudeRequest: {\n  model: 'claude-haiku-5-5',\n  max_tokens: 2000,\n  system,\n  messages: [{ role: 'user', content: `HELP DOCS:\\n${context || '(no relevant docs found)'}\\n\\nEMAIL FROM ${email.fromName} <${email.fromEmail}>\\nSubject: ${email.subject}\\n\\n${email.body}` }],\n} } };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "8b391330-f3d4-42e1-b53a-f59ba53ec55c",
+      "id": "3410a811-0e75-454b-96a1-87ae60cbb310",
       "name": "Build Claude Request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -130,7 +138,7 @@
           "timeout": 60000
         }
       },
-      "id": "1a2af469-4156-4428-8d6f-4b902d9d5377",
+      "id": "df7f6632-5601-4e6b-a19e-7eb7c2580ff8",
       "name": "Claude: Triage and Draft",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -140,14 +148,15 @@
       ],
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 3000
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
         "jsCode": "\nconst email = $('Build Claude Request').item.json;\nconst raw = ($json.content || []).filter(c => c.type === 'text').map(c => c.text).join('');\nlet ai = null;\ntry { ai = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) {}\n\nconst res = {\n  threadId: email.threadId, fromEmail: email.fromEmail, fromName: email.fromName, subject: email.subject,\n  category: (ai && ai.category) || 'other',\n  urgency: (ai && ai.urgency) || 'high',\n  sentiment: (ai && ai.sentiment) || 'neutral',\n  // Guardrail: no retrieved docs means no draft, whatever the model says\n  answerable: !!(ai && ai.answerable && email.retrieved.length > 0 && ai.reply),\n  reply: (ai && ai.reply) || '',\n  sources: ((ai && ai.sources) || []).join(', '),\n};\nres.needs_human = !res.answerable;\nres.escalate = res.urgency === 'high' || res.sentiment === 'angry';\nreturn { json: res };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "77d6df42-9bf8-401f-9475-de5faea61dec",
+      "id": "dfd09bac-622c-46de-b9f7-7cb8a1cdef38",
       "name": "Parse and Guard",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -163,8 +172,8 @@
         "height": 340,
         "color": 7
       },
-      "id": "9034a046-384c-4854-b393-517ca1e2c011",
-      "name": "Note 6c894d",
+      "id": "967d2aea-c6f7-42fe-8889-be44ef6e5a44",
+      "name": "Note d30ef2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -174,13 +183,13 @@
     },
     {
       "parameters": {
-        "content": "## 2. Retrieval (RAG)\nEmbeds the question with Gemini, pulls top 3 help docs from Supabase pgvector. Docs under 0.6 similarity are dropped.",
+        "content": "## 2. Retrieval (RAG)\nEmbeds the question with gte-small inside Supabase, then pulls the top 3 help docs from pgvector. Weak matches are dropped.",
         "width": 680,
         "height": 340,
         "color": 5
       },
-      "id": "6ebe6347-660e-42ee-8175-d09956980aca",
-      "name": "Note 006810",
+      "id": "ae005a77-b896-4ccc-bf7a-af4653939b95",
+      "name": "Note 7061fb",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -195,8 +204,8 @@
         "height": 340,
         "color": 6
       },
-      "id": "56a99c51-6a54-4be2-9e95-9e6968c7f1cd",
-      "name": "Note 06e515",
+      "id": "59cf9ac9-5671-438d-8ca3-d1aa5c97f3d3",
+      "name": "Note e436d0",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -211,8 +220,8 @@
         "height": 720,
         "color": 4
       },
-      "id": "b0167a7a-2860-4df5-a277-978e8e70aaab",
-      "name": "Note e5ace1",
+      "id": "930b88ad-5391-411d-8b50-76e70cb58a82",
+      "name": "Note 7597e9",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -230,7 +239,7 @@
           },
           "conditions": [
             {
-              "id": "d637dab3-74cf-4bd4-890f-ceb35004a1e8",
+              "id": "cf69f17f-7527-4ec3-a8b4-ce21c020be0b",
               "leftValue": "={{ $json.answerable }}",
               "rightValue": true,
               "operator": {
@@ -244,7 +253,7 @@
         },
         "options": {}
       },
-      "id": "6b61a378-688f-4765-906a-50e0d569ff5e",
+      "id": "7ad44355-1347-4d40-a426-4cb8e702a85f",
       "name": "Answerable?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
@@ -264,13 +273,52 @@
           "sendTo": "={{ $json.fromEmail }}"
         }
       },
-      "id": "979e637a-65b1-4e91-9560-06b4d10be4c5",
+      "id": "c2eb12a2-34a3-46be-910e-d2b65e3f298f",
       "name": "Gmail: Create Draft Reply",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
         1980,
         100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((r => ({ systemInstruction: { parts: [{ text: r.system }] }, contents: r.messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: typeof m.content === 'string' ? [{ text: m.content }] : m.content.map(c => c.type === 'text' ? { text: c.text } : { inline_data: { mime_type: c.source.media_type, data: c.source.data } }) })), generationConfig: { responseMimeType: 'application/json' } }))($('Build Claude Request').item.json.claudeRequest)) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "c1224719-9635-40aa-ba18-78c24153452e",
+      "name": "Backup Model",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        560
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst parts = ((($json.candidates || [])[0] || {}).content || {}).parts || [];\nreturn { json: { content: [{ type: 'text', text: parts.map(p => p.text || '').join('') }], backup: true } };\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "4218d1e4-df7a-43d1-8517-5b17a3b2cae3",
+      "name": "Backup Model Format",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        560
       ]
     },
     {
@@ -283,7 +331,7 @@
           "appendAttribution": false
         }
       },
-      "id": "fe1fbb63-d736-4ab8-a1ef-abbfcf62e453",
+      "id": "a1bf04f1-8ffa-4d0a-a0d1-23885c4e7e42",
       "name": "Email Alert: Needs Human",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -302,7 +350,7 @@
           },
           "conditions": [
             {
-              "id": "6e05991b-9da9-4c4a-af80-1430ceaf9a4b",
+              "id": "194d02fe-eb59-456a-bb89-8b671bad6046",
               "leftValue": "={{ $json.escalate }}",
               "rightValue": true,
               "operator": {
@@ -316,7 +364,7 @@
         },
         "options": {}
       },
-      "id": "3df8ac07-3863-4dad-87d0-7741282c4d56",
+      "id": "60280729-fee6-4ab7-92e9-cb3d000f6484",
       "name": "Urgent or Angry?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
@@ -335,7 +383,7 @@
           "appendAttribution": false
         }
       },
-      "id": "586cf278-9325-4098-8d2d-d8442d041562",
+      "id": "8e841678-a65f-42ce-bb22-63ad0088ce80",
       "name": "Email Alert: Escalation",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -361,14 +409,14 @@
       "main": [
         [
           {
-            "node": "Gemini: Embed Question",
+            "node": "Supabase: Embed Question",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Gemini: Embed Question": {
+    "Supabase: Embed Question": {
       "main": [
         [
           {
@@ -420,6 +468,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Backup Model",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -462,6 +517,28 @@
         [
           {
             "node": "Email Alert: Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Backup Model": {
+      "main": [
+        [
+          {
+            "node": "Backup Model Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Backup Model Format": {
+      "main": [
+        [
+          {
+            "node": "Parse and Guard",
             "type": "main",
             "index": 0
           }

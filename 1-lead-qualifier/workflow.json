@@ -8,7 +8,7 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "id": "0fa20c77-79bf-4a33-a9d7-816cbdb2b492",
+      "id": "6e9dd837-3c9a-44d3-917e-3dcf660c3629",
       "name": "Lead Form Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -16,14 +16,14 @@
         0,
         300
       ],
-      "webhookId": "5b5c16e8-3f51-4a50-a6fe-f95f5861b81a"
+      "webhookId": "4349e735-d7f0-4cc4-8f5c-e9494387db18"
     },
     {
       "parameters": {
         "jsCode": "\nconst b = $json.body || $json;\nconst lead = {\n  name: (b.name || '').trim(),\n  email: (b.email || '').trim().toLowerCase(),\n  company: (b.company || '').trim(),\n  message: (b.message || '').trim(),\n  received_at: new Date().toISOString(),\n};\nlead.valid_email = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(lead.email);\n\nconst system = `You qualify inbound B2B leads for a software agency.\nReturn ONLY a JSON object, no prose, with these keys:\nscore (0-100 integer), tier (\"hot\" | \"warm\" | \"cold\"),\nbudget (string or null), timeline (string or null), intent (one short sentence),\nmissing_info (array of strings), reply_draft (3-4 sentence friendly reply).\nRules: never invent a budget or timeline. If not stated, use null and list it in missing_info.\nhot = clear need + budget or timeline stated. cold = spam, vague, or no real project.`;\n\nlead.claudeRequest = {\n  model: 'claude-haiku-5-5',\n  max_tokens: 2000,\n  system,\n  messages: [{ role: 'user', content: `Name: ${lead.name}\\nCompany: ${lead.company}\\nEmail: ${lead.email}\\nMessage: ${lead.message}` }],\n};\nreturn { json: lead };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "f64342dd-43b4-43d8-b7a1-f551509ffa32",
+      "id": "88ba993f-018b-443f-9676-547200a87846",
       "name": "Normalize Lead",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -54,7 +54,7 @@
           "timeout": 60000
         }
       },
-      "id": "c037b41a-7e7e-425a-91d9-960f3f1e00c7",
+      "id": "d910e061-e75d-4db8-b999-13c240544a6e",
       "name": "Claude: Score Lead",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -64,14 +64,15 @@
       ],
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 3000
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
         "jsCode": "\nconst lead = $('Normalize Lead').item.json;\nconst raw = ($json.content || []).filter(c => c.type === 'text').map(c => c.text).join('');\nlet ai;\ntry {\n  ai = JSON.parse(raw.replace(/```json|```/g, '').trim());\n} catch (e) {\n  ai = null;\n}\n\nconst out = {\n  received_at: lead.received_at,\n  name: lead.name,\n  email: lead.email,\n  company: lead.company,\n  message: lead.message,\n};\n\nif (!ai || !lead.valid_email) {\n  // Never drop a lead: anything we cannot trust goes to a human\n  Object.assign(out, { score: 0, tier: 'needs_review', budget: '', timeline: '',\n    intent: '', missing_info: !lead.valid_email ? 'invalid email' : 'AI output unreadable', reply_draft: '' });\n} else {\n  Object.assign(out, {\n    score: Math.max(0, Math.min(100, parseInt(ai.score, 10) || 0)),\n    tier: ['hot', 'warm', 'cold'].includes(ai.tier) ? ai.tier : 'needs_review',\n    budget: ai.budget || '',\n    timeline: ai.timeline || '',\n    intent: ai.intent || '',\n    missing_info: (ai.missing_info || []).join(', '),\n    reply_draft: ai.reply_draft || '',\n  });\n}\nout.is_hot = out.tier === 'hot';\nreturn { json: out };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "ba018cf1-bf84-4c50-9a58-ab8796be4873",
+      "id": "dd553ae4-9192-4d54-abad-774acc9fcf4a",
       "name": "Parse and Validate",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -99,7 +100,7 @@
         },
         "options": {}
       },
-      "id": "5ce24a1e-f7a5-4c0d-94b7-68db8eb20ae7",
+      "id": "43791a80-d7ea-46e8-ae6b-f704f227e255",
       "name": "Log to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -118,7 +119,7 @@
           },
           "conditions": [
             {
-              "id": "c08f7807-49cd-4442-9205-5ce7a753c3a1",
+              "id": "fe52fa1e-34b2-4c52-8e42-d04bf3e43db9",
               "leftValue": "={{ $json.is_hot }}",
               "rightValue": true,
               "operator": {
@@ -132,7 +133,7 @@
         },
         "options": {}
       },
-      "id": "e7fae6b3-b380-4c10-a7de-087ed99103fa",
+      "id": "4884b3ba-813b-4ed8-a2f4-bd8b5d3ba25e",
       "name": "Hot Lead?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
@@ -151,7 +152,7 @@
           "appendAttribution": false
         }
       },
-      "id": "efe94dcb-36e3-40b4-bc56-8bb1af0b73d3",
+      "id": "8940f5f8-c0f7-4b02-b14c-e6ab6dd8263c",
       "name": "Email Alert: Hot Lead",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -167,8 +168,8 @@
         "height": 380,
         "color": 7
       },
-      "id": "db2507e1-418e-4d4a-ad1c-b92c6300926f",
-      "name": "Note 884189",
+      "id": "29c47dd0-d641-4829-a46d-b4a67a2c7ccf",
+      "name": "Note 440bfd",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -183,8 +184,8 @@
         "height": 380,
         "color": 6
       },
-      "id": "94109491-ec78-4cec-8e9e-a83a6c0cc3e9",
-      "name": "Note 09505c",
+      "id": "6af7c0a9-f8e0-43a2-876b-eb29b900af6c",
+      "name": "Note ef6f50",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -199,8 +200,8 @@
         "height": 660,
         "color": 4
       },
-      "id": "094b1dc5-e7be-4dcb-95bb-c47edac221d5",
-      "name": "Note d5a0fc",
+      "id": "4b382bd1-cd98-4b5b-9053-1f0dc29dd4e5",
+      "name": "Note ccceaf",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -214,13 +215,52 @@
         "responseBody": "={{ JSON.stringify({ ok: true, tier: $json.tier, score: $json.score }) }}",
         "options": {}
       },
-      "id": "ed566d87-3235-4444-818d-d4c4bff654f7",
+      "id": "9eae73ef-d830-4761-9bba-8f54de6c41f6",
       "name": "Respond to Form",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
         900,
         480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((r => ({ systemInstruction: { parts: [{ text: r.system }] }, contents: r.messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: typeof m.content === 'string' ? [{ text: m.content }] : m.content.map(c => c.type === 'text' ? { text: c.text } : { inline_data: { mime_type: c.source.media_type, data: c.source.data } }) })), generationConfig: { responseMimeType: 'application/json' } }))($('Normalize Lead').item.json.claudeRequest)) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "101d1387-22be-4eb6-b5d6-b9bf0b63ef47",
+      "name": "Backup Model",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        560
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst parts = ((($json.candidates || [])[0] || {}).content || {}).parts || [];\nreturn { json: { content: [{ type: 'text', text: parts.map(p => p.text || '').join('') }], backup: true } };\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "b42a8244-7a59-4acd-8323-c2275e375a29",
+      "name": "Backup Model Format",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        560
       ]
     }
   ],
@@ -255,6 +295,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Backup Model",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -284,6 +331,28 @@
         [
           {
             "node": "Email Alert: Hot Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Backup Model": {
+      "main": [
+        [
+          {
+            "node": "Backup Model Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Backup Model Format": {
+      "main": [
+        [
+          {
+            "node": "Parse and Validate",
             "type": "main",
             "index": 0
           }

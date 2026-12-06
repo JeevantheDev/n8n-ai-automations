@@ -23,7 +23,7 @@ An interactive version of all three workflows, with a guided tour. It runs in re
 | # | Project | Stack | Shows clients |
 |---|---------|-------|---------------|
 | 1 | AI Lead Qualifier | Webhook, Claude Haiku, Google Sheets, Gmail alert | Structured AI output, validation, no lead ever dropped |
-| 2 | Support Inbox Triage with RAG | Gmail, Gemini Embedding, Supabase pgvector, Claude, Gmail alert | RAG with a "don't guess" guardrail, human handoff |
+| 2 | Support Inbox Triage with RAG | Gmail, Supabase Edge Function (gte-small embeddings), Supabase pgvector, Claude, Gmail alert | RAG with a "don't guess" guardrail, human handoff |
 | 3 | Invoice Extraction | Gmail, Claude (reads PDFs directly), Sheets, Gmail alert | AI extraction checked by code, review queue |
 
 Every Claude call uses a plain HTTP Request node, so the prompt and payload are visible on screen. Claude calls retry 3 times on failure.
@@ -55,8 +55,9 @@ Create these in n8n under **Credentials > Add credential**. Paste keys there onl
 | Credential (type) | Setting | Used by |
 |---|---|---|
 | **Anthropic API Key** (Header Auth) | Name: `x-api-key`, Value: your key from platform.claude.com | All Claude nodes |
-| **Gemini API Key** (Header Auth) | Name: `x-goog-api-key`, Value: free key from aistudio.google.com | Project 2 embed nodes |
-| **Postgres** | Supabase > Connect > Session pooler connection details | Project 2 |
+| **Supabase Embed** (Header Auth) | Name: `x-embed-secret`, Value: the `EMBED_SECRET` you set for the Edge Function | Project 2 embed nodes |
+| **Supabase Service** (Custom Auth) | `{"headers": {"apikey": "<service_role key>", "Authorization": "Bearer <service_role key>"}}` | Project 2 save and search nodes |
+| **Backup Model Key** (Header Auth, optional) | Name: `x-goog-api-key` | Backup Model nodes, used only if a Claude call fails after 3 retries |
 | **Gmail OAuth2** | Follow the n8n Google OAuth guide | Projects 2, 3 |
 | **Google Sheets OAuth2** | Same Google OAuth app | Projects 1, 3 |
 
@@ -87,8 +88,11 @@ After importing, open each red node and select its credential.
 
 **Setup:**
 1. Create a free Supabase project and run `supabase.sql` in the SQL Editor.
-2. Import `workflow-1-ingest-docs.json` and run it once. It embeds 6 sample help docs into Supabase.
-3. Import `workflow-2-triage.json`. Use a test Gmail account, because the trigger reads unread inbox mail.
+2. Deploy the embed function (it runs the free gte-small model inside Supabase, no extra API key):
+   `supabase functions deploy embed --no-verify-jwt` from this folder, then `supabase secrets set EMBED_SECRET=<long random string>`.
+3. In the Supabase nodes, replace `YOUR_PROJECT_REF` in the URL with your project ref.
+4. Import `workflow-1-ingest-docs.json` and run it once. It embeds 6 sample help docs into Supabase. Running it again updates them in place.
+5. Import `workflow-2-triage.json`. Use a test Gmail account, because the trigger reads unread inbox mail.
 
 **Test:** send the 3 emails in `test-emails.md`, one at a time.
 
@@ -97,7 +101,7 @@ After importing, open each red node and select its credential.
 2. Email 1: show the draft reply in the same Gmail thread, citing the refund doc. A human still clicks send.
 3. Email 2: show the draft plus the escalation alert for an angry customer.
 4. Email 3 (the GDPR question): no draft, an alert says "needs a human". The docs don't cover it, so it doesn't guess.
-5. Show the guardrail code: similarity under 0.6 or no retrieved docs means no draft, whatever the model says.
+5. Show the guardrail code: weak matches or no retrieved docs means no draft, whatever the model says.
 
 ## Project 3: Invoice Extraction
 
@@ -118,5 +122,5 @@ After importing, open each red node and select its credential.
 ## Notes
 - Each workflow has sticky notes on the canvas explaining every section. Screenshots of all three are in `docs/`.
 - Model: `claude-haiku-5-5`. To change it, edit `model:` in the Code node before each Claude call.
-- Gemini embedding model: `gemini-embedding-001` (768 dims). If AI Studio lists a newer one, change it in both embed nodes, re-run the ingest and keep 768 dims.
-- Free Gemini tier data may be used by Google to improve its products, so use sample data only.
+- Embeddings: `gte-small` (384 dims) on Supabase's built-in AI runtime. If you switch models, change the vector size in `supabase.sql` and re-run the ingest.
+- Every Claude node retries 3 times. If it still fails, its error output goes to a backup model that returns the same JSON, so the rest of the workflow does not change.

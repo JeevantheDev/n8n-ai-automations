@@ -19,7 +19,7 @@
           "downloadAttachments": true
         }
       },
-      "id": "0681b6df-e430-4e6f-80e7-b1247f5af65d",
+      "id": "425d168a-a33d-4519-9436-c6b9a4f79ee2",
       "name": "New Invoice Email",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
@@ -32,7 +32,7 @@
       "parameters": {
         "jsCode": "\nconst items = $input.all();\nconst out = [];\nfor (let i = 0; i < items.length; i++) {\n  const item = items[i];\n  const key = Object.keys(item.binary || {}).find(k => (item.binary[k].mimeType || '').includes('pdf'));\n  if (!key) continue;\n  const buf = await this.helpers.getBinaryDataBuffer(i, key);\n  const system = `You extract data from invoices. Return ONLY JSON with keys:\nvendor, invoice_number, invoice_date (YYYY-MM-DD), due_date (YYYY-MM-DD or null), currency,\nline_items (array of {description, quantity, unit_price, amount}), subtotal, tax, total.\nNumbers must be plain numbers. If a field is not on the document, use null. Never guess.`;\n  out.push({ json: {\n    file_name: item.binary[key].fileName || 'invoice.pdf',\n    email_from: (item.json.from && item.json.from.value && item.json.from.value[0] && item.json.from.value[0].address) || '',\n    claudeRequest: {\n      model: 'claude-haiku-5-5',\n      max_tokens: 4000,\n      system,\n      messages: [{ role: 'user', content: [\n        { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') } },\n        { type: 'text', text: 'Extract this invoice.' },\n      ] }],\n    },\n  } });\n}\nreturn out;\n"
       },
-      "id": "794b1f6e-5f8a-4c56-8b94-8706fa69e113",
+      "id": "d75abf7b-4316-417f-bddf-486d9f8aa491",
       "name": "Prepare PDF for Claude",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -63,7 +63,7 @@
           "timeout": 60000
         }
       },
-      "id": "f0a9411c-4414-4932-af65-61c27e1b6a69",
+      "id": "8b097b67-4eb4-4079-a764-8815b939e806",
       "name": "Claude: Extract Invoice",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -73,14 +73,15 @@
       ],
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 3000
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
         "jsCode": "\nconst src = $('Prepare PDF for Claude').item.json;\nconst raw = ($json.content || []).filter(c => c.type === 'text').map(c => c.text).join('');\nlet inv = null;\ntry { inv = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) {}\n\nconst issues = [];\nconst num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);\nconst close = (a, b) => Math.abs(a - b) <= 0.01;\n\nif (!inv) {\n  issues.push('AI output unreadable');\n  inv = {};\n} else {\n  for (const f of ['vendor', 'invoice_number', 'invoice_date', 'total']) {\n    if (inv[f] === null || inv[f] === undefined || inv[f] === '') issues.push(`missing ${f}`);\n  }\n  const lines = Array.isArray(inv.line_items) ? inv.line_items : [];\n  const subtotal = num(inv.subtotal), tax = num(inv.tax) || 0, total = num(inv.total);\n  for (const l of lines) {\n    const q = num(l.quantity), p = num(l.unit_price), a = num(l.amount);\n    if (q !== null && p !== null && a !== null && !close(q * p, a)) issues.push(`line \"${l.description}\": ${q} x ${p} != ${a}`);\n  }\n  const lineSum = lines.reduce((s, l) => s + (num(l.amount) || 0), 0);\n  if (subtotal !== null && lines.length && !close(lineSum, subtotal)) issues.push(`line items sum ${lineSum.toFixed(2)} != subtotal ${subtotal}`);\n  if (subtotal !== null && total !== null && !close(subtotal + tax, total)) issues.push(`subtotal + tax ${(subtotal + tax).toFixed(2)} != total ${total}`);\n}\n\nreturn { json: {\n  processed_at: new Date().toISOString(),\n  file_name: src.file_name, email_from: src.email_from,\n  vendor: inv.vendor || '', invoice_number: inv.invoice_number || '',\n  invoice_date: inv.invoice_date || '', due_date: inv.due_date || '',\n  currency: inv.currency || '', subtotal: inv.subtotal ?? '', tax: inv.tax ?? '', total: inv.total ?? '',\n  line_count: Array.isArray(inv.line_items) ? inv.line_items.length : 0,\n  valid: issues.length === 0,\n  issues: issues.join('; '),\n} };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "2445dcea-96c2-4cc1-afd4-cd9cd670fd26",
+      "id": "64b3b081-8bc1-4e34-91bc-15c4d3a2fd8d",
       "name": "Validate Totals",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -96,8 +97,8 @@
         "height": 340,
         "color": 7
       },
-      "id": "1b0a3b93-840e-4270-98b7-b5d10fa6c8f4",
-      "name": "Note 51fd13",
+      "id": "cbad776f-9c4e-4c2e-9b34-31559491658b",
+      "name": "Note daa5ed",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -112,8 +113,8 @@
         "height": 340,
         "color": 6
       },
-      "id": "a9f370ea-9c20-4e05-8c81-22f8207f7c7d",
-      "name": "Note d68a83",
+      "id": "ea156ad4-188d-4f7f-a7e4-a44460930087",
+      "name": "Note a8784d",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -128,8 +129,8 @@
         "height": 520,
         "color": 4
       },
-      "id": "126ba56a-231f-49f9-9f99-b170c53fd6d2",
-      "name": "Note 97d93f",
+      "id": "1aa20fa2-fd52-4cc6-9475-239d68c0e367",
+      "name": "Note fc21fb",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -147,7 +148,7 @@
           },
           "conditions": [
             {
-              "id": "e43211f0-1fae-4ebd-9bf2-1ebc663f254c",
+              "id": "ea6e0506-4178-4403-b7d7-ec3d3f8a7430",
               "leftValue": "={{ $json.valid }}",
               "rightValue": true,
               "operator": {
@@ -161,7 +162,7 @@
         },
         "options": {}
       },
-      "id": "54fcd661-9a52-4bd7-9b28-e6a952f1815d",
+      "id": "316b0f65-8c48-40cb-be21-8df183a5870a",
       "name": "All Checks Passed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
@@ -189,7 +190,7 @@
         },
         "options": {}
       },
-      "id": "ae0333a7-2451-42ea-84f4-2034556a16a5",
+      "id": "f51e5807-9705-4034-8d8d-cd7fbf39cb9a",
       "name": "Sheets: Invoices",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -217,7 +218,7 @@
         },
         "options": {}
       },
-      "id": "18b92601-1ea7-4a00-8e9f-659f47cc13b8",
+      "id": "71b8d8f6-4930-4b07-8540-f1d346b6747f",
       "name": "Sheets: Review Queue",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -236,13 +237,52 @@
           "appendAttribution": false
         }
       },
-      "id": "cba7e091-39b7-4c64-b89c-864cef68a60f",
+      "id": "231de889-54ef-412d-89ba-ad14a938224f",
       "name": "Email Alert: Needs Review",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
         1320,
         400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((r => ({ systemInstruction: { parts: [{ text: r.system }] }, contents: r.messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: typeof m.content === 'string' ? [{ text: m.content }] : m.content.map(c => c.type === 'text' ? { text: c.text } : { inline_data: { mime_type: c.source.media_type, data: c.source.data } }) })), generationConfig: { responseMimeType: 'application/json' } }))($('Prepare PDF for Claude').item.json.claudeRequest)) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "a03d3e68-56e2-4b24-83ea-97806e7f1c64",
+      "name": "Backup Model",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        560
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst parts = ((($json.candidates || [])[0] || {}).content || {}).parts || [];\nreturn { json: { content: [{ type: 'text', text: parts.map(p => p.text || '').join('') }], backup: true } };\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "4e6a41f1-34d5-44ca-855d-25389abdb3ec",
+      "name": "Backup Model Format",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        560
       ]
     }
   ],
@@ -274,6 +314,13 @@
         [
           {
             "node": "Validate Totals",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Backup Model",
             "type": "main",
             "index": 0
           }
@@ -314,6 +361,28 @@
         [
           {
             "node": "Email Alert: Needs Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Backup Model": {
+      "main": [
+        [
+          {
+            "node": "Backup Model Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Backup Model Format": {
+      "main": [
+        [
+          {
+            "node": "Validate Totals",
             "type": "main",
             "index": 0
           }
