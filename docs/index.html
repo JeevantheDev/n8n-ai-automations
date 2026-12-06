@@ -357,6 +357,7 @@ html[data-ui=dark] .side .tab:hover::before,html[data-ui=dark] .navi:hover::befo
 html[data-ui=dark] .side .tab[aria-selected=true]::before,html[data-ui=dark] .navi[aria-pressed=true]::before{opacity:.24}
 .tbr .ws{margin-right:2px}
 @media (prefers-reduced-motion:reduce){.side .tab,.navi,.side .tab::before,.navi::before{transition:none}}
+.pagehead h1{width:fit-content;background:linear-gradient(90deg,#3d6bff,#8a5cff 55%,#e0559b);-webkit-background-clip:text;background-clip:text;color:transparent}html[data-ui=dark] .pagehead h1{background-image:linear-gradient(90deg,#7d9bff,#b08cff 55%,#ff8cc0)}
 </style>
 <footer class="band foot2"><span><b style="color:var(--ink);font-weight:600">Inbox Autopilot</b> · Built by Jeevan Jyoti Dash, full stack AI engineer</span><nav><a href="https://jeevanthedev.in" target="_blank" rel="noopener">Portfolio</a><a href="https://github.com/JeevantheDev/n8n-ai-automations" target="_blank" rel="noopener">GitHub</a></nav></footer>
 </div></div>
@@ -886,7 +887,5 @@ function standalone(){
 }
 }
 
-(()=>{let ac;const pop=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime,o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();o.type='sine';o2.type='triangle';o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(880,t+.07);o2.frequency.setValueAtTime(1040,t);o2.frequency.exponentialRampToValueAtTime(1500,t+.05);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.09,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.connect(g);o2.connect(g);g.connect(ac.destination);o.start(t);o2.start(t);o.stop(t+.14);o2.stop(t+.14)}catch(e){}};
-document.querySelector('.side')?.addEventListener('pointerdown',e=>{if(e.button===0&&e.target.closest('.tab,.navi'))pop()})})();
 </script>
 </body></html>
