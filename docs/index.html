@@ -430,6 +430,23 @@ body.canvasOn .rcol>#extra{margin-top:16px}
 .insp .lr.done{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);font-weight:600}
 .insp .lr.active{background:rgb(255 109 90 / .14);color:#e2513e;font-weight:600}
 @media (prefers-reduced-motion:reduce){.nn.active .b,.nn.active .nst,#nv .eg.flow{animation:none}}
+
+/* run log: open a saved result */
+.logt .lrow{cursor:pointer;transition:background .2s}
+.logt .lrow:hover td{background:rgb(91 92 240 / .06)}
+.logt .lrow:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.logt .lrow.on td{background:rgb(91 92 240 / .1)}
+.logt .vw{width:34px;padding-right:0!important;color:#5b5cf0;text-align:center}.logt .lrow:hover .vw{color:#8a5cff}
+.logt .vw svg{vertical-align:-2px}
+.logt .vw.none{color:var(--mute);font-weight:400}
+html[data-ui=dark] .logt .vw{color:#b3b5ff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.savedbar{display:flex;gap:8px;align-items:center;margin:-4px 0 14px;padding:8px 10px 8px 12px;border-radius:10px;background:rgb(91 92 240 / .08);border:1px solid rgb(91 92 240 / .22);font-size:13.5px;color:var(--ink)}
+.savedbar svg{color:#5b5cf0;flex:none}
+.savedbar span{flex:1;min-width:0}
+.savedbar .btn2{min-height:30px;padding:0 12px;font-size:13px}
+.logt td:nth-child(4),.logt td:nth-child(6){max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#res{scroll-margin-top:150px}
 </style>
 <footer class="band foot2"><span><b style="color:var(--ink);font-weight:600">Inbox Autopilot</b> · Built by Jeevan Jyoti Dash, full stack AI engineer</span><nav><a href="https://jeevanthedev.in" target="_blank" rel="noopener">Portfolio</a><a href="https://github.com/JeevantheDev/n8n-ai-automations" target="_blank" rel="noopener">GitHub</a></nav></footer>
 </div></div>
@@ -655,13 +672,12 @@ async function labelId(name){
 async function tag(msgId,names){const ids=[];for(const n of names)ids.push(await labelId(n));await call('label_message',{messageId:msgId,labelIds:ids});return names}
 
 async function run(fn){
- if(busy)return;busy=true;S={};D=[];LAST=null;drawFlow();if(cur!=='lead')drawTrigger();else{const b=document.querySelector('#lf .go');if(b)b.disabled=true}$('extra').innerHTML='';
+ if(busy)return;busy=true;VIEWING=null;S={};D=[];LAST=null;drawFlow();if(cur!=='lead')drawTrigger();else{const b=document.querySelector('#lf .go');if(b)b.disabled=true}$('extra').innerHTML='';
  $('res').innerHTML=`<div class="emptyst run"><div class="eico"><span></span>${ic((EMPTY_RES[cur]||EMPTY_RES.support)[0],26)}</div><b>Running the workflow</b><p>Watch the steps above light up as each one finishes.</p></div>`;const t0=performance.now();
  try{const html=await fn();const r=$('res');r.classList.remove('anim');void r.offsetWidth;r.classList.add('anim');
-  r.innerHTML=html+`<div class="acts">${dl?`<button class="btn2" id="dlJson">${ic('download',16)} Download AI response</button>`:''}<button class="btn2" id="cpJson">${ic('copy',16)} Copy JSON</button></div><p class="note">Finished in ${((performance.now()-t0)/1000).toFixed(1)}s</p>`;
-  const blob=()=>JSON.stringify(LAST,null,2);
-  if($('dlJson'))$('dlJson').onclick=async()=>{try{await dl.save({filename:`${cur}-ai-response-${Date.now()}.json`,data:blob()});toast('AI response downloaded')}catch(e){toast('Download was blocked or cancelled','warn')}};
-  $('cpJson').onclick=async()=>{try{await navigator.clipboard.writeText(blob());$('cpJson').innerHTML=ic('check',16)+' Copied';toast('JSON copied to clipboard')}catch(e){toast('Copy was blocked by the browser','warn')}};
+  const secs=((performance.now()-t0)/1000).toFixed(1);
+  r.innerHTML=html+resActs(secs);bindActs(LAST,cur);
+  if(LOGROW)LOGROW.snap={wf:cur,html,last:LAST,S:{...S},D:[...D],secs};
   addLog();}
  catch(e){const msg=e.message||e.code||String(e);const rl=/rate|limit|429/i.test(msg),na=/not available|not_granted/i.test(msg);
   $('res').innerHTML=`<div class="errcard"><i class="ci">${ic('alert',18)}</i><div><h3>${rl?'Too many runs right now':na?'AI is not available':'The workflow could not finish'}</h3><p>${esc(msg)}</p><p style="margin-top:6px">${rl?'Wait a minute, then try again.':na?'Open this workspace in Claude, or add an API key.':'Nothing was changed. You can safely try again.'}</p></div></div>`;
@@ -691,12 +707,26 @@ async function runLead(v){
  <table>${o.why?row('Why',o.why):''}${row('What they want',o.intent)}${row('Budget',o.budget)}${row('Timeline',o.timeline)}${row('Still need to ask',o.missing)}</table>
  ${o.reply?`<p class="note" style="margin:12px 0 0">${o.drafted?'Reply saved as a draft in your Gmail':'Suggested reply'}</p><div class="box2" style="margin-top:4px">${esc(o.reply)}</div>`:''}`}
 
-function addLog(){if(!LOGROW)return;const L=ls.get('runlog',[]);L.unshift({time:new Date().toLocaleString([], {dateStyle:'short',timeStyle:'short'}),...LOGROW});ls.set('runlog',L.slice(0,50));LOGROW=null}
+Object.assign(IC,{eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'});
+function resActs(secs,saved){return `<div class="acts">${dl?`<button class="btn2" id="dlJson">${ic('download',16)} Download AI response</button>`:''}<button class="btn2" id="cpJson">${ic('copy',16)} Copy JSON</button></div><p class="note">${saved?esc(saved)+' · ':''}Finished in ${secs}s</p>`}
+function bindActs(obj,wf){const blob=()=>JSON.stringify(obj,null,2);
+ if($('dlJson'))$('dlJson').onclick=async()=>{try{await dl.save({filename:`${wf}-ai-response-${Date.now()}.json`,data:blob()});toast('AI response downloaded')}catch(e){toast('Download was blocked or cancelled','warn')}};
+ $('cpJson').onclick=async()=>{try{await navigator.clipboard.writeText(blob());$('cpJson').innerHTML=ic('check',16)+' Copied';toast('JSON copied to clipboard')}catch(e){toast('Copy was blocked by the browser','warn')}}}
+let VIEWING=null;
+function openRun(i){if(busy)return;const r=ls.get('runlog',[])[i];if(!r||!r.snap)return;const sn=r.snap;
+ if(cur!==sn.wf){cur=sn.wf;show()}
+ S={...sn.S};D=[...sn.D];LAST=sn.last;VIEWING=r.id||i;drawFlow();
+ const box=$('res');box.classList.remove('anim');void box.offsetWidth;box.classList.add('anim');
+ box.innerHTML=`<div class="savedbar">${ic('clock',15)}<span>Saved result from <b>${esc(r.time)}</b> · ${esc(r.item)}</span><button type="button" class="btn2" id="closeSaved">Close</button></div>`+sn.html+resActs(sn.secs,'Saved run');
+ bindActs(sn.last,sn.wf);$('closeSaved').onclick=()=>{VIEWING=null;resetRun();drawLog()};
+ drawLog();if(view==='n8n')setView('simple');box.scrollIntoView({behavior:'smooth',block:'start'})}
+function addLog(){if(!LOGROW)return;const L=ls.get('runlog',[]);L.unshift({id:Date.now().toString(36),time:new Date().toLocaleString([], {dateStyle:'short',timeStyle:'short'}),...LOGROW});ls.set('runlog',L.slice(0,30));LOGROW=null}
 const csv=L=>['Time,Workflow,Item,Result,Detail',...L.map(r=>[r.time,r.workflow,r.item,r.result,r.detail].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(','))].join('\n');
 function drawLog(){const L=ls.get('runlog',[]);
- $('extra').innerHTML=`<div class="card log"><div class="hd"><div><h2 style="display:flex;gap:8px;align-items:center">${ic('table',18)} Run log</h2><p class="note" style="margin:4px 0 0">Every run is recorded here. Export it to Google Sheets any time.</p></div>
+ $('extra').innerHTML=`<div class="card log"><div class="hd"><div><h2 style="display:flex;gap:8px;align-items:center">${ic('table',18)} Run log</h2><p class="note" style="margin:4px 0 0">Every run is recorded here. Click a row to see its result again, or export the log to Google Sheets.</p></div>
  <div class="acts" style="margin:0">${drive?`<button class="btn2" id="toSheet">${ic('sheet',16)} Export to Google Sheets</button>`:''}${dl?`<button class="btn2" id="toCsv">${ic('download',16)} CSV</button>`:''}${L.length?`<button class="btn2" id="clrLog">Clear</button>`:''}</div></div>
- ${L.length?`<div class="scroll"><table><tr><th>Time</th><th>Workflow</th><th>Item</th><th>Result</th><th>Detail</th></tr>${L.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.workflow)}</td><td>${esc(r.item)}</td><td>${esc(r.result)}</td><td>${esc(r.detail)}</td></tr>`).join('')}</table></div>`:'<p class="note" style="margin:0">No runs yet.</p>'}<p class="note" id="logMsg"></p></div>`;
+ ${L.length?`<div class="scroll"><table class="logt"><tr><th><span class="sr">Open</span></th><th>Time</th><th>Workflow</th><th>Item</th><th>Result</th><th>Detail</th></tr>${L.map((r,i)=>r.snap?`<tr class="lrow${VIEWING&&(r.id||i)===VIEWING?' on':''}" data-run="${i}" tabindex="0" role="button" aria-label="Show result: ${esc(r.item)}"><td class="vw" title="Show this result">${ic('eye',15)}</td><td>${esc(r.time)}</td><td>${esc(r.workflow)}</td><td title="${esc(r.item)}">${esc(r.item)}</td><td>${esc(r.result)}</td><td title="${esc(r.detail)}">${esc(r.detail)}</td></tr>`:`<tr><td class="vw none" title="Result not saved for this run">–</td><td>${esc(r.time)}</td><td>${esc(r.workflow)}</td><td>${esc(r.item)}</td><td>${esc(r.result)}</td><td>${esc(r.detail)}</td></tr>`).join('')}</table></div>`:'<p class="note" style="margin:0">No runs yet.</p>'}<p class="note" id="logMsg"></p></div>`;
+ document.querySelectorAll('#extra .lrow').forEach(tr=>{tr.onclick=()=>openRun(+tr.dataset.run);tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openRun(+tr.dataset.run)}}});
  if($('toCsv'))$('toCsv').onclick=async()=>{try{await dl.save({filename:'inbox-autopilot-log.csv',data:csv(L)});toast('Run log downloaded as CSV')}catch(e){toast('Download was blocked or cancelled','warn')}};
  if($('clrLog'))$('clrLog').onclick=async()=>{if(!(await confirmBox({title:'Clear the run log?',body:`This removes ${L.length===1?'the 1 run':'all '+L.length+' runs'} saved in this browser. You can undo it right after. Google Sheets you already exported are not affected.`,ok:'Clear log',tone:'danger'})))return;const bak=L.slice();ls.set('runlog',[]);drawLog();toast('Run log cleared','ok',['Undo',()=>{ls.set('runlog',bak);drawLog()}])};
  if($('toSheet'))$('toSheet').onclick=async()=>{if(!L.length){toast('No runs to export yet','warn');return}if(!(await confirmBox({title:'Export to Google Sheets?',body:`A new spreadsheet with ${L.length} row${L.length>1?'s':''} will be created in your Google Drive. Existing files are not changed.`,ok:'Create sheet'})))return;const b=$('toSheet');b.disabled=true;$('logMsg').textContent='Creating the sheet in your Google Drive…';
