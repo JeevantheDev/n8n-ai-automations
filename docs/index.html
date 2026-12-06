@@ -144,11 +144,6 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
   <section class="welcome" id="welcome" aria-label="Welcome">
     <i class="wi" data-ic2="spark"></i>
     <p><b>Welcome to the Kite Labs workspace.</b> <span>Leads, support emails and invoices each have their own AI workflow.</span></p>
-    <div class="story">
-      <button type="button" class="wf" data-go="lead" style="--c:222" title="Leads" aria-label="Leads"><i data-ic2="user"></i>Leads</button>
-      <button type="button" class="wf" data-go="support" style="--c:152" title="Support" aria-label="Support"><i data-ic2="mail"></i>Support</button>
-      <button type="button" class="wf" data-go="invoice" style="--c:32" title="Invoices" aria-label="Invoices"><i data-ic2="receipt"></i>Invoices</button>
-    </div>
     <button class="wcta" id="wTour" type="button" title="Take the tour" aria-label="Take the tour"></button>
     <button class="wx" id="wx" type="button" aria-label="Minimize welcome" title="Minimize"></button>
   </section>
@@ -692,7 +687,7 @@ show();
 Object.assign(IC,{panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',play:'<path d="M7 4v16l13-8z"/>'});
 const TOUR=[
  {center:1,icon:'spark',title:'Meet Inbox Autopilot',body:'Kite Labs is a small software studio. Every day its inbox fills with project enquiries, customer questions and supplier invoices. This 2-minute tour shows how three AI workflows handle all of it.'},
- {target:'.story',icon:'inbox',title:'Three streams, one inbox',body:'Each workflow owns one stream: new leads, support questions and invoices. The owner only sees what needs a decision.'},
+ {target:'#tabs',icon:'inbox',title:'Three streams, one inbox',body:'Each workflow in the sidebar owns one stream: new leads, support questions and invoices. The owner only sees what needs a decision.'},
  {tab:'support',item:'t1',target:'#trigger .site',icon:'mail',title:'A customer writes in',body:'Dev is locked out of his account, again, and he is not happy. Let us see what the autopilot does with his email.'},
  {tab:'support',target:'#pv .foot',icon:'play',title:'Run the workflow',body:'In real life this starts on its own the moment the email lands. Here, you press the button.',action:'run',act:'Run it'},
  {tab:'support',target:'#stepsBox',icon:'steps',title:'Every step, in plain words',body:'The email was read, the right help article was found, and the AI wrote a reply using only that article.'},
