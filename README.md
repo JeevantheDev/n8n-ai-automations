@@ -30,6 +30,17 @@ Every Claude call uses a plain HTTP Request node, so the prompt and payload are 
 
 ---
 
+## Hosting n8n
+
+| Option | Cost | Good for |
+|---|---|---|
+| Local Docker (`docker compose up -d`) | Free | Building and recording demos |
+| Railway (one-click n8n template) | Usage based, a few dollars a month | Always-on demo or small client |
+| Any VPS (Hetzner, DigitalOcean, Hostinger) + `docker-compose.yml` | Around $5 a month | Client production, full control |
+| n8n Cloud | From 20 EUR a month (annual) | Clients who want zero maintenance |
+
+Copy `.env.example` to `.env`, fill in the n8n section, then run `docker compose up -d`. Webhooks and Gmail triggers need n8n reachable at a public HTTPS URL, so set `WEBHOOK_URL`.
+
 ## 1. Run n8n locally (free)
 
 ```bash

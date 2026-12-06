@@ -1,0 +1,19 @@
+# Self-host n8n with the three workflows in this repo.
+#   cp .env.example .env   (fill in the n8n section)
+#   docker compose up -d   -> http://localhost:5678
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    env_file: .env
+    environment:
+      - N8N_PORT=5678
+      - N8N_RUNNERS_ENABLED=true
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./:/workflows:ro   # import with: docker compose exec n8n n8n import:workflow --separate --input=/workflows/<folder>
+volumes:
+  n8n_data:
