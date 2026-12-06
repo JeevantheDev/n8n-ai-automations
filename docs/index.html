@@ -66,8 +66,22 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 @media(max-width:700px){.story{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
-.app{display:grid;grid-template-columns:236px minmax(0,1fr);grid-template-rows:56px auto;min-height:100vh}
+.app{transition:grid-template-columns .22s cubic-bezier(.2,.7,.2,1);display:grid;grid-template-columns:236px minmax(0,1fr);grid-template-rows:56px auto;min-height:100vh}
 .topbar{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:30}
+.sbBtn{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--mute);cursor:pointer;margin-left:-6px}.sbBtn:hover{background:var(--soft);color:var(--ink)}
+.app.collapsed{grid-template-columns:64px minmax(0,1fr)}
+.app.collapsed .sec,.app.collapsed .sfoot{display:none}
+.app.collapsed .side .tab,.app.collapsed .navi{justify-content:center;padding:0}.app.collapsed .side .tab span,.app.collapsed .navi span{display:none}
+.app.collapsed .side{padding:12px 8px}
+.notice{position:sticky;top:56px;z-index:25;display:flex;gap:10px;align-items:center;padding:10px max(2.5vw,16px);font-size:13.5px;border-bottom:1px solid var(--line);animation:rise .35s both}
+.notice.info{background:light-dark(#eef3ff,#16213d);color:light-dark(#1e3a8a,#c7d4ff)}.notice.warn{background:light-dark(#fff7e6,#2e2410);color:light-dark(#7a4a00,#ffd48a)}.notice.err{background:light-dark(#fdecec,#3a1717);color:light-dark(#8a1c1c,#ffb4b4)}
+.notice span{flex:1}.notice .nact{min-height:30px;padding:0 12px;border-radius:6px;border:1px solid currentColor;background:none;color:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.notice .nx{width:28px;height:28px;border:0;border-radius:6px;background:none;color:inherit;cursor:pointer;opacity:.7}.notice .nx:hover{opacity:1}
+.cv{display:flex;gap:10px;align-items:center;padding:6px 8px 6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+#cvLab{display:flex;gap:7px;align-items:center;font-size:14px;font-weight:500;cursor:pointer;color:var(--ink)}
+#cvT{position:relative;width:40px;height:24px;border-radius:999px;border:0;background:var(--line);cursor:pointer;transition:background .2s}
+#cvT i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 0 / .25);transition:left .2s}
+#cvT[aria-checked=true]{background:var(--acc)}#cvT[aria-checked=true] i{left:19px}
 .logo{display:flex;gap:9px;align-items:center;font-weight:600;font-size:15px;white-space:nowrap}.logo i{width:28px;height:28px;border-radius:8px;background:var(--acc);display:grid;place-items:center;color:#fff}
 .ws{display:flex;gap:8px;align-items:center;padding:4px 10px 4px 4px;border:1px solid var(--line);border-radius:8px;font-size:13px;white-space:nowrap}.ws .av{border-radius:6px}.ws div span{color:var(--mute);font-size:11.5px;display:block;line-height:1.1}.ws div b{font-weight:500;display:block;line-height:1.2}
 .search{flex:1;max-width:400px;position:relative}.search svg{position:absolute;left:10px;top:9px;color:var(--mute)}.search input{height:36px;padding:6px 10px 6px 34px;font-size:14px;background:var(--soft)}
@@ -89,13 +103,13 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 .crumb{font-size:12.5px;color:var(--mute);margin-bottom:4px}.pagehead h1{font-size:22px;letter-spacing:-.01em}.pagehead p{margin:4px 0 0;font-size:14px;color:var(--mute)}
 .content .stage{margin-top:16px;flex:1}.content .stage .band{max-width:none;padding-left:max(2.5vw,16px);padding-right:max(2.5vw,16px)}
 .content .foot2{max-width:none;padding-left:max(2.5vw,16px);padding-right:max(2.5vw,16px)}
-@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px 10px}.side .tabs{flex-direction:row}.sec,.sfoot{display:none}.side .tab,.navi{width:auto;white-space:nowrap}.search,.ws{display:none}.tbr{gap:6px}.tbr .tourBtn{font-size:0;gap:0;padding:0 10px;min-height:34px}.tbr .tourBtn svg{width:16px!important;height:16px!important}.side .tabs{flex-wrap:nowrap;flex:none}.side .tab,.navi{flex:none;padding:0 12px}.logo{font-size:14px}.topbar{gap:8px;padding:0 10px}.theme button{width:30px}}
+@media(max-width:900px){.sbBtn{display:none}.app,.app.collapsed{grid-template-columns:minmax(0,1fr)}.app.collapsed .side .tab span,.app.collapsed .navi span{display:inline}.side{position:static;height:auto;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px 10px}.side .tabs{flex-direction:row}.sec,.sfoot{display:none}.side .tab,.navi{width:auto;white-space:nowrap}.search,.ws{display:none}.tbr{gap:6px}.tbr .tourBtn{font-size:0;gap:0;padding:0 10px;min-height:34px}.tbr .tourBtn svg{width:16px!important;height:16px!important}.side .tabs{flex-wrap:nowrap;flex:none}.side .tab,.navi{flex:none;padding:0 12px}.logo{font-size:14px}.topbar{gap:8px;padding:0 10px}.theme button{width:30px}}
 </style>
 <div class="app">
 <header class="topbar">
+  <button class="sbBtn" id="sbBtn" type="button" aria-label="Collapse sidebar" aria-expanded="true"></button>
   <div class="logo"><i><svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px" aria-hidden="true"><path d="M3 13h5l1 3h6l1-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></svg></i>Inbox Autopilot</div>
   <div class="ws"><span class="av" style="--h:222;width:28px;height:28px;font-size:11px">KL</span><div><span>Workspace</span><b>Kite Labs</b></div></div>
-  <div class="search"><input id="q" type="search" placeholder="Search emails and invoices" aria-label="Search emails and invoices"></div>
   <div class="tbr"><button class="tourBtn keyBtn" id="gBtn" type="button" hidden></button><button class="tourBtn keyBtn" id="keyBtn" type="button"></button><button class="tourBtn" id="appBtn" type="button" hidden></button><button class="tourBtn" id="fsBtn" type="button" hidden></button><button class="tourBtn" id="tourBtn" type="button"></button><div class="theme" role="group" aria-label="Theme"><button data-th="light" aria-label="Light theme"></button><button data-th="dark" aria-label="Dark theme"></button><button data-th="auto" aria-label="Match system"></button></div></div>
 </header>
 <aside class="side" aria-label="Main navigation">
@@ -103,11 +117,10 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
   <div class="tabs" id="tabs" role="tablist"></div>
   <div class="sec">Insights</div>
   <button class="navi" id="navLog" type="button"></button>
-  <div class="sec">Developer</div>
-  <button class="navi" id="navFlow" type="button"></button>
   <div class="sfoot"><div id="conn">Connecting…</div></div>
 </aside>
 <div class="content">
+  <div class="notice" id="notice" role="status" hidden></div>
   <section class="welcome" id="welcome">
     <button class="wx" id="wx" aria-label="Dismiss">✕</button>
     <h2>Welcome to Kite Labs' workspace</h2>
@@ -120,7 +133,7 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
   </section>
   <div class="pagehead">
     <div><div class="crumb" id="crumb">Kite Labs / Support</div><h1 id="ptitle">Support</h1><p id="pdesc"></p></div>
-    <div class="sw" role="group" aria-label="View"><button id="vSimple" aria-pressed="true">Simple view</button><button id="vN8n" aria-pressed="false">n8n workflow</button></div>
+    <div class="cv" id="cvWrap"><span id="cvLab"></span><button type="button" role="switch" id="cvT" aria-checked="false" aria-label="Workflow canvas"><i></i></button></div>
   </div>
 
 <style>
@@ -627,14 +640,14 @@ async function runInvoice(m){
  <table>${row('Email',m.subject)}${row('Read from',src)}${row('Vendor',inv.vendor)}${row('Invoice #',inv.invoice_number)}${row('Date',inv.invoice_date)}${row('Subtotal',money(inv.subtotal,inv.currency))}${row('Tax',money(inv.tax,inv.currency))}${row('Total',money(inv.total,inv.currency))}${m.text?'':row('Gmail label added',tags[0]||'could not add')}</table>
  <p class="note">Every invoice is logged. Anything flagged goes to the finance inbox for review before payment.</p>`}
 
-function drawTabs(){const TI={lead:'user',support:'mail',invoice:'receipt'};$('tabs').innerHTML=Object.entries(W).map(([k,w])=>`<button class="tab" role="tab" aria-selected="${k===cur}" data-k="${k}">${ic(TI[k],16)}${esc(w.tab)}</button>`).join('')}
+function drawTabs(){const TI={lead:'user',support:'mail',invoice:'receipt'};$('tabs').innerHTML=Object.entries(W).map(([k,w])=>`<button class="tab" role="tab" aria-selected="${k===cur}" data-k="${k}" title="${esc(w.tab)}">${ic(TI[k],16)}<span>${esc(w.tab)}</span></button>`).join('')}
 function resetRun(){S={};D=[];LAST=null;drawFlow();$('res').innerHTML='<p class="note" style="margin:0">Nothing processed yet. Select an item, check the preview, then run the workflow.</p>'}
 const PH={lead:['Leads','Website enquiries, scored and routed in seconds'],support:['Support','Customer emails, answered from your help center'],invoice:['Invoices','Supplier bills, checked before you pay']};
-function pageHead(){const [t,d]=PH[cur];$('crumb').textContent='Kite Labs / '+t;$('ptitle').textContent=t;$('pdesc').textContent=d;const q=$('q');if(q){q.disabled=cur==='lead';q.placeholder=cur==='lead'?'Search is for inboxes':'Search '+(cur==='support'?'support emails':'invoices')}$('navFlow').setAttribute('aria-pressed',view==='n8n')}
+function pageHead(){const [t,d]=PH[cur];$('crumb').textContent='Kite Labs / '+t;$('ptitle').textContent=t;$('pdesc').textContent=d;}
 function show(){S={};D=[];drawTabs();pageHead();$('flow').innerHTML='';drawFlow();$('trigger').dataset.tab='';drawTrigger();$('res').innerHTML='<p class="note" style="margin:0">Nothing processed yet. Select an item, check the preview, then run the workflow.</p>';drawLog();watch()}
 $('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b||busy)return;cur=b.dataset.k;show()};
-const setView=v=>{view=v;if($('navFlow'))$('navFlow').setAttribute('aria-pressed',v==='n8n');document.body.classList.toggle('wide',v==='n8n');$('vSimple').setAttribute('aria-pressed',v==='simple');$('vN8n').setAttribute('aria-pressed',v==='n8n');drawFlow()};
-$('vSimple').innerHTML=ic('steps',16)+'Simple view';$('vN8n').innerHTML=ic('flow',16)+'n8n workflow';$('vSimple').onclick=()=>setView('simple');$('vN8n').onclick=()=>setView('n8n');
+const setView=v=>{view=v;document.body.classList.toggle('wide',v==='n8n');$('cvT').setAttribute('aria-checked',v==='n8n');drawFlow()};
+$('cvLab').innerHTML=ic('flow',16)+'Workflow canvas';$('cvT').onclick=()=>setView(view==='n8n'?'simple':'n8n');$('cvLab').onclick=()=>$('cvT').click();
 show();
 {const g=document.querySelector('.grid'),sp=$('split');const MIN=300;
  const maxW=()=>Math.max(MIN,Math.round(g.clientWidth*0.62));
@@ -651,7 +664,7 @@ show();
  sp.setAttribute('aria-valuemin',MIN);
  new ResizeObserver(()=>{const cur=parseInt(getComputedStyle(g).getPropertyValue('--lw'));if(cur>maxW())setW(maxW())}).observe(g);
 }
-Object.assign(IC,{play:'<path d="M7 4v16l13-8z"/>'});
+Object.assign(IC,{panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',play:'<path d="M7 4v16l13-8z"/>'});
 const TOUR=[
  {center:1,icon:'spark',title:'Meet Inbox Autopilot',body:'Kite Labs is a small software studio. Every day its inbox fills with project enquiries, customer questions and supplier invoices. This 2-minute tour shows how three AI workflows handle all of it.'},
  {target:'.story',icon:'inbox',title:'Three streams, one inbox',body:'Each workflow owns one stream: new leads, support questions and invoices. The owner only sees what needs a decision.'},
@@ -665,7 +678,7 @@ const TOUR=[
  {tab:'lead',lead:0,target:'#trigger .site',icon:'user',title:'A new lead on your website',body:'Priya needs a support chatbot. She has a budget and a deadline, and she fills in your contact form.',action:'lead',act:'Send enquiry'},
  {tab:'lead',target:'#res',icon:'bell',title:'Hot lead, spotted in seconds',body:'She is scored 0 to 100, her budget and deadline are pulled out, and a reply is drafted. Hot leads alert the founder right away.'},
  {target:'.log',icon:'table',title:'Everything is on record',body:'Every run is logged like a spreadsheet. One click exports it to Google Sheets.'},
- {target:'.sw',icon:'flow',title:'For your developer',body:'Switch to the n8n workflow view to see the real automation behind each tab, node by node.'},
+ {target:'#cvWrap',icon:'flow',title:'For your developer',body:'Turn on Workflow canvas to see the real automation behind each page, node by node.'},
  {center:1,icon:'check',title:'What this gives back',body:'Leads answered first, support drafted, invoices checked. The founder gets back 2 to 3 hours a day and only makes the decisions.',final:1}];
 Object.assign(IC,{alert:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>'});
 let T=null;
@@ -675,7 +688,7 @@ function tourStart(){if(busy)return;$('welcome').hidden=false;T={i:0};try{localS
 function tourEnd(){['veil','spot','pop'].forEach(id=>{const e=$(id);if(e)e.remove()});document.removeEventListener('keydown',tourKey);removeEventListener('resize',tourPos);clearInterval(T&&T.tick);T=null;$('tourBtn').focus()}
 function tourKey(e){if(!T)return;if(e.key==='Escape')tourEnd();else if(e.key==='ArrowRight'&&!T.busy&&!TOUR[T.i].action)tourGo(T.i+1);else if(e.key==='ArrowLeft'&&!T.busy)tourGo(T.i-1)}
 async function tourGo(i){if(!T)return;if(i<0)return;if(i>=TOUR.length)return tourEnd();T.i=i;const st=TOUR[i];
- if(view!=='simple'&&st.target!=='.sw')setView('simple');
+ if(view!=='simple'&&st.target!=='#cvWrap')setView('simple');
  if(st.tab&&cur!==st.tab){cur=st.tab;show()}
  if(st.item){CUR_ITEMS.forEach(x=>delete RES[x.id]);sel[cur]=st.item;pvFor=null;resetRun();drawTrigger()}
  if(st.lead!==undefined){leadSel=st.lead;leadClear=false;resetRun();$('trigger').dataset.tab='';drawTrigger();const v=LEADS[st.lead].v;for(const k in v){const el=$('l_'+k);if(el)el.value=v[k]}if($('reqBox'))$('reqBox').innerHTML=''}
@@ -710,18 +723,25 @@ Object.assign(IC,{max:'<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 
  const lab=()=>{fb.innerHTML=document.fullscreenElement?ic('min',14)+'Exit full screen':ic('max',14)+'Present'};
  if(can){fb.hidden=false;lab();fb.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){fb.hidden=true}};document.addEventListener('fullscreenchange',lab)}}
 $('tourBtn').innerHTML=ic('play',14)+'<span>Take the tour</span>';
-$('navLog').innerHTML=ic('table',16)+'Run log';$('navFlow').innerHTML=ic('flow',16)+'Workflow canvas';
+$('navLog').innerHTML=ic('table',16)+'<span>Run log</span>';$('navLog').title='Run log';
 $('navLog').onclick=()=>{const l=document.querySelector('.log');if(l){l.scrollIntoView({behavior:'smooth',block:'center'});l.animate([{boxShadow:'0 0 0 3px var(--acc)'},{boxShadow:'0 0 0 0 transparent'}],{duration:1200})}};
-$('navFlow').onclick=()=>{setView(view==='n8n'?'simple':'n8n')};
-document.querySelector('.search').insertAdjacentHTML('afterbegin',ic('search',16));
-$('q').addEventListener('input',()=>{if(cur!=='lead'&&!busy){pvFor=null;drawTrigger()}});
 try{if(localStorage.getItem('welcomeHidden'))$('welcome').hidden=true}catch(e){}
+{const app=document.querySelector('.app'),sb=$('sbBtn');const set=c=>{app.classList.toggle('collapsed',c);sb.setAttribute('aria-expanded',!c);sb.setAttribute('aria-label',c?'Expand sidebar':'Collapse sidebar');sb.title=c?'Expand sidebar':'Collapse sidebar';try{localStorage.setItem('sb',c?'1':'')}catch(e){}};
+ sb.innerHTML=ic('panel',18);let c0=false;try{c0=!!localStorage.getItem('sb')}catch(e){}set(c0);sb.onclick=()=>set(!app.classList.contains('collapsed'))}
 $('wx').onclick=()=>{$('welcome').hidden=true;try{localStorage.setItem('welcomeHidden','1')}catch(e){}};$('tourBtn').onclick=tourStart;
 function setTheme(t){try{localStorage.setItem('theme',t)}catch(e){}if(t==='auto')delete document.documentElement.dataset.ui;else document.documentElement.dataset.ui=t;document.querySelectorAll('.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t))}
 document.querySelectorAll('.theme button').forEach(b=>{b.innerHTML=ic({light:'sun',dark:'moon',auto:'monitor'}[b.dataset.th],16);b.onclick=()=>setTheme(b.dataset.th)});
 document.querySelectorAll('[data-ic]').forEach(b=>b.insertAdjacentHTML('afterbegin',ic(b.dataset.ic,15)));
 setTheme((()=>{try{return localStorage.getItem('theme')||'auto'}catch(e){return 'auto'}})());
-function status(){$('conn').innerHTML=sample?`<b>●</b> AI ready${mcp?' · <b>●</b> Gmail connected':' · Gmail not connected'}`:'AI is not available in this view'}
+let MODE='claude',noticeOff='';try{noticeOff=sessionStorage.getItem('noticeOff')||''}catch(e){}
+function updateBanner(){const n=$('notice');if(!n)return;let k=null;
+ if(MODE==='claude'){if(!sample)k=['err','AI is not available here. Open this workspace in Claude to run workflows.'];else if(!mcp)k=['info','Gmail is not connected, so the inboxes show sample emails. Connect Gmail in your Claude settings to process real mail.']}
+ else if(MODE==='replay')k=['warn','Preview mode: AI answers are recorded examples. Add your Claude API key to run live on your own input.','Add API key',()=>$('keyBtn').click()];
+ if(!k||noticeOff===k[1]){n.hidden=true;return}
+ n.className='notice '+k[0];n.hidden=false;n.innerHTML=`${ic(k[0]==='info'?'info':'alert',17)}<span></span>${k[2]?`<button class="nact" type="button">${esc(k[2])}</button>`:''}<button class="nx" type="button" aria-label="Dismiss">✕</button>`;
+ n.querySelector('span').textContent=k[1];if(k[3])n.querySelector('.nact').onclick=k[3];
+ n.querySelector('.nx').onclick=()=>{noticeOff=k[1];try{sessionStorage.setItem('noticeOff',k[1])}catch(e){}n.hidden=true}}
+function status(){$('conn').innerHTML=sample?`<b>●</b> AI ready${mcp?'<br><b>●</b> Gmail connected':'<br><b style="color:var(--mute)">●</b> Gmail not connected'}`:'<b style="color:var(--red)">●</b> AI not available';updateBanner()}
 if(window.claude&&claude.use){
  claude.use('sample').then(s=>{sample=s;status();if(!busy)drawTrigger();let seen='1';try{seen=localStorage.getItem('toured')}catch(e){}if(!seen)setTimeout(()=>{if(!T&&!busy)tourStart()},700)});
  claude.use('mcp').then(m=>{mcp=m;drive=m;status();if(!busy)show()});
@@ -779,7 +799,7 @@ function standalone(){
  fetch('/api/claude').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ok){PROXY=true;st()}}).catch(()=>{});
  sample=async p=>{if(AK)return live(p);if(PROXY)return viaProxy(p);await sleep(900);const hit=REC.find(([k])=>p.includes(k));if(!hit)throw new Error('Replay mode only covers the demo examples. Add your Claude API key (top right) to run your own input.');return{text:JSON.stringify(hit[1])}};
  dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}};
- const st=()=>{const g=$('conn').innerHTML.includes('Google connected')?' · <b>●</b> Google connected':'';$('conn').innerHTML=(AK?'<b>●</b> Live · your Claude API key':PROXY?'<b>●</b> Live · Claude':'<b style="color:var(--warn)">●</b> Replay mode · recorded AI responses')+g;$('keyBtn').style.display=PROXY&&!AK?'none':'';$('keyBtn').innerHTML=ic('shield',14)+(AK?'API key set':'Use your API key')};
+ const st=()=>{const g=$('conn').innerHTML.includes('Google connected')?' · <b>●</b> Google connected':'';$('conn').innerHTML=(AK?'<b>●</b> Live · your Claude API key':PROXY?'<b>●</b> Live · Claude':'<b style="color:var(--warn)">●</b> Replay mode · recorded AI responses')+g;$('keyBtn').style.display=PROXY&&!AK?'none':'';MODE=AK?'key':PROXY?'proxy':'replay';updateBanner();$('keyBtn').innerHTML=ic('shield',14)+(AK?'API key set':'Use your API key')};
  $('keyBtn').onclick=()=>{
   document.body.insertAdjacentHTML('beforeend',`<div class="veil dim" id="kv"></div><div class="pop center keyBox" id="kp" role="dialog" aria-modal="true"><div class="ti"><i>${ic('shield',18)}</i><h3>Run it live with your Claude API key</h3></div><p>Without a key the demo replays recorded AI responses for the examples. With a key, every run calls Claude for real, including your own input.</p><input id="kIn" type="password" placeholder="sk-ant-..." autocomplete="off" value="${esc(AK||'')}"><p class="note" style="margin-top:8px">Kept only in this browser tab and sent only to api.anthropic.com. Closing the tab forgets it. Use a key with a low spend limit.</p><div class="pnav" style="margin-top:14px"><span class="cnt"></span>${AK?'<button id="kRm">Remove key</button>':''}<button id="kCx">Cancel</button><button class="pri" id="kOk">Save</button></div></div>`);
   const close=()=>{$('kv').remove();$('kp').remove()};$('kv').onclick=close;$('kCx').onclick=close;
