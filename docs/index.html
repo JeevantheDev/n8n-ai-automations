@@ -164,7 +164,7 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
   <div class="notice" id="notice" role="status" hidden></div>
   </div>
   <div class="pagehead">
-    <div><div class="crumb" id="crumb">Kite Labs / Support</div><h1 id="ptitle">Support</h1><p id="pdesc"></p></div>
+    <div><div class="crumb" id="crumb">Kite Labs / Support</div><div class="ptrow"><i class="pgIcon" id="pgIcon" aria-hidden="true"></i><h1 id="ptitle">Support</h1></div><p id="pdesc"></p></div>
     <div class="cv" id="cvWrap"><span id="cvLab"></span><button type="button" role="switch" id="cvT" aria-checked="false" aria-label="Workflow canvas"><i></i></button></div>
   </div>
 
@@ -358,6 +358,20 @@ html[data-ui=dark] .side .tab[aria-selected=true]::before,html[data-ui=dark] .na
 .tbr .ws{margin-right:2px}
 @media (prefers-reduced-motion:reduce){.side .tab,.navi,.side .tab::before,.navi::before{transition:none}}
 .pagehead h1{width:fit-content;background:linear-gradient(90deg,#3d6bff,#8a5cff 55%,#e0559b);-webkit-background-clip:text;background-clip:text;color:transparent}html[data-ui=dark] .pagehead h1{background-image:linear-gradient(90deg,#7d9bff,#b08cff 55%,#ff8cc0)}
+.ptrow{display:flex;align-items:center;gap:10px}.pgIcon{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#3d6bff,#8a5cff 55%,#ff6fae);box-shadow:0 3px 8px rgb(91 92 240 / .28),inset 0 -2px 0 rgb(0 0 0 / .12)}.pgIcon svg{width:18px!important;height:18px!important}.pgIcon.pgPop{animation:picPop .45s cubic-bezier(.3,1.5,.5,1)}@keyframes picPop{0%{transform:scale(.6) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}.ptrow h1{animation:ptIn .35s ease}@media (prefers-reduced-motion:reduce){.pgIcon.pgPop{animation:none}}
+
+/* tactile buttons */
+:is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC){transition:transform .1s ease,box-shadow .1s ease,background-color .2s ease,border-color .2s ease,color .2s ease,filter .2s ease!important;position:relative}
+:is(.go,.pri,.wcta){box-shadow:0 3px 0 #1f3a9e}
+:is(.go,.pri,.wcta):not(:disabled):hover{background-image:linear-gradient(100deg,#3d6bff,#8a5cff 55%,#ff6fae)!important;box-shadow:0 3px 0 #5a3fc0}
+:is(.go,.pri,.wcta).danger{box-shadow:0 3px 0 #9b1c1c}
+:is(.go,.pri,.wcta).danger:not(:disabled):hover{background-image:linear-gradient(100deg,#ef4444,#e0559b)!important;box-shadow:0 3px 0 #9b1c1c}
+:is(.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC){box-shadow:0 2px 0 var(--line)}
+:is(.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC):not(:disabled):hover{background-image:linear-gradient(100deg,rgb(61 107 255 / .1),rgb(138 92 255 / .1) 55%,rgb(255 111 174 / .1))!important;border-color:#b9b4fb!important;color:#5b5cf0!important;box-shadow:0 2px 0 #b9b4fb}
+html[data-ui=dark] :is(.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC):not(:disabled):hover{color:#b3b5ff!important;border-color:#6f62d8!important;box-shadow:0 2px 0 #6f62d8}
+:is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC):not(:disabled):active{transform:translateY(2px)!important;box-shadow:0 0 0 transparent!important}
+:is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC):disabled{box-shadow:none}
+@media (prefers-reduced-motion:reduce){:is(.go,.pri,.wcta,.btn2,.rst,.xbtn,.tbr .tourBtn,.wx,.chip,.mf button:not(.go):not(.pri),#pBack,#kRm,#kCx,#cmC,#mdC){transition:none!important}}
 </style>
 <footer class="band foot2"><span><b style="color:var(--ink);font-weight:600">Inbox Autopilot</b> · Built by Jeevan Jyoti Dash, full stack AI engineer</span><nav><a href="https://jeevanthedev.in" target="_blank" rel="noopener">Portfolio</a><a href="https://github.com/JeevantheDev/n8n-ai-automations" target="_blank" rel="noopener">GitHub</a></nav></footer>
 </div></div>
@@ -715,7 +729,7 @@ async function runInvoice(m){
 function drawTabs(){const TI={lead:'user',support:'mail',invoice:'receipt'};$('tabs').innerHTML=Object.entries(W).map(([k,w])=>`<button class="tab" role="tab" aria-selected="${k===cur}" data-k="${k}" title="${esc(w.tab)}">${ic(TI[k],16)}<span>${esc(w.tab)}</span></button>`).join('')}
 function resetRun(){S={};D=[];LAST=null;drawFlow();$('res').innerHTML='<p class="note" style="margin:0">Nothing processed yet. Select an item, check the preview, then run the workflow.</p>'}
 const PH={lead:['Leads','Website enquiries, scored and routed in seconds'],support:['Support','Customer emails, answered from your help center'],invoice:['Invoices','Supplier bills, checked before you pay']};
-function pageHead(){const [t,d]=PH[cur];$('crumb').textContent='Kite Labs / '+t;$('ptitle').textContent=t;$('pdesc').textContent=d;}
+function pageHead(){const [t,d]=PH[cur];$('crumb').textContent='Kite Labs / '+t;$('ptitle').textContent=t;{const pi=$('pgIcon');pi.innerHTML=ic({lead:'user',support:'mail',invoice:'receipt'}[cur],18);pi.classList.remove('pgPop');void pi.offsetWidth;pi.classList.add('pgPop')}$('pdesc').textContent=d;}
 function show(){S={};D=[];drawTabs();pageHead();$('flow').innerHTML='';drawFlow();$('trigger').dataset.tab='';drawTrigger();$('res').innerHTML='<p class="note" style="margin:0">Nothing processed yet. Select an item, check the preview, then run the workflow.</p>';drawLog();watch()}
 $('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b||busy)return;cur=b.dataset.k;show()};
 const setView=v=>{view=v;document.body.classList.toggle('wide',v==='n8n');$('cvT').setAttribute('aria-checked',v==='n8n');drawFlow()};
