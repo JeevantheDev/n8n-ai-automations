@@ -95,9 +95,19 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 .sfoot{margin-top:auto;padding:12px 10px 4px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
 .sfoot #conn{white-space:normal;font-size:12.5px;line-height:1.5}
 .content{min-width:0;display:flex;flex-direction:column}
-.welcome{position:relative;margin:18px max(2.5vw,16px) 0;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
-.welcome h2{font-size:16px;margin:0 0 4px}.welcome p{margin:0;font-size:14px;color:var(--mute);max-width:72ch}
-.welcome .story{margin-top:12px}.welcome .story div{background:var(--soft);border:0}
+.welcome{position:relative;margin:18px max(2.5vw,16px) 0;padding:18px 48px 18px 20px;border:1px solid color-mix(in srgb,var(--acc) 18%,var(--line));border-radius:14px;
+ background:linear-gradient(120deg,color-mix(in srgb,var(--acc) 7%,var(--panel)),var(--panel) 55%);display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.5fr);gap:18px 28px;align-items:center;animation:rise .45s both}
+.welcome h2{font-size:17px;margin:0 0 6px;letter-spacing:-.01em}.welcome p{margin:0;font-size:13.5px;line-height:1.5;color:var(--mute);max-width:52ch}
+.wcta{margin-top:12px;display:inline-flex;gap:7px;align-items:center;min-height:34px;padding:0 14px;border:0;border-radius:8px;background:var(--acc);color:#fff;font-size:13.5px;font-weight:500;cursor:pointer}
+.wcta:hover{filter:brightness(1.08)}
+.welcome .story{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.wf{display:flex;gap:11px;align-items:center;text-align:left;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer;font:inherit;transition:border-color .2s,transform .2s,box-shadow .2s}
+.wf:hover{border-color:hsl(var(--c) 60% 55%);transform:translateY(-2px);box-shadow:0 6px 16px rgb(16 24 40 / .08)}
+.wf i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:light-dark(hsl(var(--c) 80% 94%),hsl(var(--c) 30% 20%));color:light-dark(hsl(var(--c) 60% 36%),hsl(var(--c) 70% 72%))}
+.welcome .wf b{display:block;font-size:14px;font-weight:600;color:var(--ink);margin:0}.wf small{display:block;font-size:12.5px;color:var(--mute);line-height:1.35;margin-top:1px}
+.wx{position:absolute;top:10px;right:10px}
+@media(max-width:1100px){.welcome{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.welcome .story{grid-template-columns:minmax(0,1fr)}}
 .wx{position:absolute;top:10px;right:10px;width:30px;height:30px;border:0;border-radius:6px;background:none;color:var(--mute);cursor:pointer}.wx:hover{background:var(--soft)}
 .pagehead{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:flex-end;padding:18px max(2.5vw,16px) 0}
 .crumb{font-size:12.5px;color:var(--mute);margin-bottom:4px}.pagehead h1{font-size:22px;letter-spacing:-.01em}.pagehead p{margin:4px 0 0;font-size:14px;color:var(--mute)}
@@ -121,14 +131,17 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 </aside>
 <div class="content">
   <div class="notice" id="notice" role="status" hidden></div>
-  <section class="welcome" id="welcome">
-    <button class="wx" id="wx" aria-label="Dismiss">✕</button>
-    <h2>Welcome to Kite Labs' workspace</h2>
-    <p>Leads, support emails and invoices all land in one inbox. Three AI workflows sort them, so the team only handles what needs a decision.</p>
+  <section class="welcome" id="welcome" aria-label="Welcome">
+    <button class="wx" id="wx" aria-label="Dismiss welcome">✕</button>
+    <div class="wl">
+      <h2>Welcome to the Kite Labs workspace</h2>
+      <p>Leads, support emails and invoices arrive in one inbox. Each has its own AI workflow, so your team only sees what needs a decision.</p>
+      <button class="wcta" id="wTour" type="button"></button>
+    </div>
     <div class="story">
-      <div><b data-ic="user">Sales</b><span>Scores every enquiry, hot leads first</span></div>
-      <div><b data-ic="mail">Support</b><span>Drafts replies from the help docs</span></div>
-      <div><b data-ic="receipt">Finance</b><span>Reads each PDF, flags wrong totals</span></div>
+      <button type="button" class="wf" data-go="lead" style="--c:222"><i data-ic2="user"></i><span><b>Leads</b><small>Scored and routed in seconds</small></span></button>
+      <button type="button" class="wf" data-go="support" style="--c:152"><i data-ic2="mail"></i><span><b>Support</b><small>Replies drafted from your docs</small></span></button>
+      <button type="button" class="wf" data-go="invoice" style="--c:32"><i data-ic2="receipt"></i><span><b>Invoices</b><small>Totals checked before you pay</small></span></button>
     </div>
   </section>
   <div class="pagehead">
@@ -728,6 +741,9 @@ $('navLog').onclick=()=>{const l=document.querySelector('.log');if(l){l.scrollIn
 try{if(localStorage.getItem('welcomeHidden'))$('welcome').hidden=true}catch(e){}
 {const app=document.querySelector('.app'),sb=$('sbBtn');const set=c=>{app.classList.toggle('collapsed',c);sb.setAttribute('aria-expanded',!c);sb.setAttribute('aria-label',c?'Expand sidebar':'Collapse sidebar');sb.title=c?'Expand sidebar':'Collapse sidebar';try{localStorage.setItem('sb',c?'1':'')}catch(e){}};
  sb.innerHTML=ic('panel',18);let c0=false;try{c0=!!localStorage.getItem('sb')}catch(e){}set(c0);sb.onclick=()=>set(!app.classList.contains('collapsed'))}
+document.querySelectorAll('[data-ic2]').forEach(e=>e.innerHTML=ic(e.dataset.ic2,18));
+$('wTour').innerHTML=ic('play',14)+'Take the 2-minute tour';$('wTour').onclick=()=>tourStart();
+document.querySelectorAll('.wf').forEach(b=>b.onclick=()=>{if(busy)return;cur=b.dataset.go;setView('simple');show();document.querySelector('.pagehead').scrollIntoView({behavior:'smooth',block:'start'})});
 $('wx').onclick=()=>{$('welcome').hidden=true;try{localStorage.setItem('welcomeHidden','1')}catch(e){}};$('tourBtn').onclick=tourStart;
 function setTheme(t){try{localStorage.setItem('theme',t)}catch(e){}if(t==='auto')delete document.documentElement.dataset.ui;else document.documentElement.dataset.ui=t;document.querySelectorAll('.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t))}
 document.querySelectorAll('.theme button').forEach(b=>{b.innerHTML=ic({light:'sun',dark:'moon',auto:'monitor'}[b.dataset.th],16);b.onclick=()=>setTheme(b.dataset.th)});
