@@ -164,7 +164,7 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
   <div class="notice" id="notice" role="status" hidden></div>
   </div>
   <div class="pagehead">
-    <div><div class="crumb" id="crumb">Kite Labs / Support</div><div class="ptrow"><i class="pgIcon" id="pgIcon" aria-hidden="true"></i><h1 id="ptitle">Support</h1></div><p id="pdesc"></p></div>
+    <div><div class="ptrow"><i class="pgIcon" id="pgIcon" aria-hidden="true"></i><h1 id="ptitle">Support</h1></div><p id="pdesc"></p></div>
     <div class="cv" id="cvWrap"><span id="cvLab"></span><button type="button" role="switch" id="cvT" aria-checked="false" aria-label="Workflow canvas"><i></i></button></div>
   </div>
 
@@ -763,7 +763,7 @@ const EMPTY_RES={lead:['spark','Waiting for an enquiry','Pick a visitor or fill 
 function emptyRes(){const [i,t,d]=EMPTY_RES[cur]||EMPTY_RES.support;return `<div class="emptyst"><div class="eico"><span></span>${ic(i,26)}</div><b>${esc(t)}</b><p>${esc(d)}</p><div class="ehint">${ic('play',13)} Results show up here, step by step</div></div>`}
 function resetRun(){S={};D=[];LAST=null;drawFlow();$('res').innerHTML=emptyRes()}
 const PH={lead:['Leads','Website enquiries, scored and routed in seconds'],support:['Support','Customer emails, answered from your help center'],invoice:['Invoices','Supplier bills, checked before you pay']};
-function pageHead(){const [t,d]=PH[cur];$('crumb').textContent='Kite Labs / '+t;$('ptitle').textContent=t;{const pi=$('pgIcon');pi.innerHTML=ic({lead:'user',support:'mail',invoice:'receipt'}[cur],18);pi.classList.remove('pgPop');void pi.offsetWidth;pi.classList.add('pgPop')}$('pdesc').textContent=d;}
+function pageHead(){const [t,d]=PH[cur];$('ptitle').textContent=t;{const pi=$('pgIcon');pi.innerHTML=ic({lead:'user',support:'mail',invoice:'receipt'}[cur],18);pi.classList.remove('pgPop');void pi.offsetWidth;pi.classList.add('pgPop')}$('pdesc').textContent=d;}
 function show(){S={};D=[];drawTabs();pageHead();$('flow').innerHTML='';drawFlow();$('trigger').dataset.tab='';drawTrigger();$('res').innerHTML=emptyRes();drawLog();watch()}
 $('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b||busy)return;cur=b.dataset.k;show()};
 const setView=v=>{view=v;document.body.classList.toggle('wide',v==='n8n');$('cvT').setAttribute('aria-checked',v==='n8n');drawFlow()};
