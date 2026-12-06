@@ -93,7 +93,8 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
 .split:hover span,.split:focus-visible span,.split.on span{background:var(--acc);height:64px}
 .split:hover,.split.on{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 body.resizing{cursor:col-resize;user-select:none}
-@media(min-width:881px){#trigger{position:sticky;top:16px}}
+@media(min-width:881px){#trigger{position:sticky;top:16px;z-index:1}}
+body.wide #trigger{position:static}
 @media(max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}.split{display:none}}
 body.wide .grid{grid-template-columns:minmax(0,1fr)}body.wide .split{display:none}body.wide .list{max-height:230px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;box-shadow:0 1px 2px rgb(16 24 40 / .04)}
