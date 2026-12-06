@@ -144,7 +144,7 @@ button{transition:background .2s,color .2s,border-color .2s,transform .15s}butto
   <button class="sbBtn" id="sbBtn" type="button" aria-label="Collapse sidebar" aria-expanded="true"></button>
   <div class="logo"><i><svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px" aria-hidden="true"><path d="M3 13h5l1 3h6l1-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/></svg></i>Inbox Autopilot</div>
   <div class="ws"><span class="av" style="--h:222;width:28px;height:28px;font-size:11px">KL</span><div><span>Workspace</span><b>Kite Labs</b></div></div>
-  <div class="tbr"><button class="tourBtn keyBtn" id="gBtn" type="button" hidden></button><button class="tourBtn keyBtn" id="keyBtn" type="button"></button><button class="tourBtn" id="appBtn" type="button" hidden></button><button class="tourBtn" id="fsBtn" type="button" hidden></button><button class="tourBtn" id="tourBtn" type="button"></button><div class="theme" role="group" aria-label="Theme"><button data-th="light" aria-label="Light theme"></button><button data-th="dark" aria-label="Dark theme"></button><button data-th="auto" aria-label="Match system"></button></div></div>
+  <div class="tbr"><button class="tourBtn keyBtn" id="gBtn" type="button" hidden></button><button class="tourBtn keyBtn" id="keyBtn" type="button"></button><button class="tourBtn" id="appBtn" type="button" hidden></button><button class="tourBtn" id="fsBtn" type="button" hidden></button><div class="theme" role="group" aria-label="Theme"><button data-th="light" aria-label="Light theme"></button><button data-th="dark" aria-label="Dark theme"></button><button data-th="auto" aria-label="Match system"></button></div></div>
 </header>
 <aside class="side" aria-label="Main navigation">
   <div class="sec">Workflows</div>
@@ -741,7 +741,7 @@ let T=null;
 function tourStart(){if(busy)return;setWMin(false);T={i:0};try{localStorage.setItem('toured','1')}catch(e){}
  document.body.insertAdjacentHTML('beforeend','<div class="veil" id="veil"></div><div class="spot" id="spot"></div><div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popT"></div>');
  document.addEventListener('keydown',tourKey);addEventListener('resize',tourPos);tourGo(0)}
-function tourEnd(){['veil','spot','pop'].forEach(id=>{const e=$(id);if(e)e.remove()});document.removeEventListener('keydown',tourKey);removeEventListener('resize',tourPos);clearInterval(T&&T.tick);T=null;$('tourBtn').focus()}
+function tourEnd(){['veil','spot','pop'].forEach(id=>{const e=$(id);if(e)e.remove()});document.removeEventListener('keydown',tourKey);removeEventListener('resize',tourPos);clearInterval(T&&T.tick);T=null;const wt=$('wTour');if(wt&&wt.offsetParent)wt.focus()}
 function tourKey(e){if(!T)return;if(e.key==='Escape')tourEnd();else if(e.key==='ArrowRight'&&!T.busy&&!TOUR[T.i].action)tourGo(T.i+1);else if(e.key==='ArrowLeft'&&!T.busy)tourGo(T.i-1)}
 async function tourGo(i){if(!T)return;if(i<0)return;if(i>=TOUR.length)return tourEnd();T.i=i;const st=TOUR[i];
  if(view!=='simple'&&st.target!=='#cvWrap')setView('simple');
@@ -778,7 +778,7 @@ Object.assign(IC,{max:'<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 
 {const fb=$('fsBtn');const can=document.fullscreenEnabled||document.documentElement.requestFullscreen;
  const lab=()=>{fb.innerHTML=document.fullscreenElement?ic('min',14)+'Exit full screen':ic('max',14)+'Present'};
  if(can){fb.hidden=false;lab();fb.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){fb.hidden=true}};document.addEventListener('fullscreenchange',lab)}}
-$('tourBtn').innerHTML=ic('play',14)+'<span>Take the tour</span>';
+
 $('navLog').innerHTML=ic('table',16)+'<span>Run log</span>';$('navLog').title='Run log';
 $('navLog').onclick=()=>{const l=document.querySelector('.log');if(l){l.scrollIntoView({behavior:'smooth',block:'center'});l.animate([{boxShadow:'0 0 0 3px var(--acc)'},{boxShadow:'0 0 0 0 transparent'}],{duration:1200})}};
 Object.assign(IC,{chevUp:'<path d="m6 15 6-6 6 6"/>'});
@@ -791,7 +791,7 @@ document.querySelectorAll('[data-ic2]').forEach(e=>e.innerHTML=ic(e.dataset.ic2,
 $('wTour').innerHTML=ic('play',13)+'Take the tour';$('wTour').onclick=()=>tourStart();
 document.querySelectorAll('.wf').forEach(b=>b.onclick=()=>{if(busy)return;cur=b.dataset.go;setView('simple');show();document.querySelector('.pagehead').scrollIntoView({behavior:'smooth',block:'start'})});
 {const bs=document.querySelector('.bstack');new ResizeObserver(()=>document.documentElement.style.setProperty('--bh',(getComputedStyle(bs).position==='sticky'?bs.offsetHeight:0)+'px')).observe(bs)}
-$('wx').onclick=()=>setWMin(!$('welcome').classList.contains('min'));$('welcome').addEventListener('click',e=>{if($('welcome').classList.contains('min')&&!e.target.closest('#wx,.wf,.wcta'))setWMin(false)});$('tourBtn').onclick=tourStart;
+$('wx').onclick=()=>setWMin(!$('welcome').classList.contains('min'));$('welcome').addEventListener('click',e=>{if($('welcome').classList.contains('min')&&!e.target.closest('#wx,.wf,.wcta'))setWMin(false)});
 function setTheme(t){try{localStorage.setItem('theme',t)}catch(e){}if(t==='auto')delete document.documentElement.dataset.ui;else document.documentElement.dataset.ui=t;document.querySelectorAll('.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t))}
 document.querySelectorAll('.theme button').forEach(b=>{b.innerHTML=ic({light:'sun',dark:'moon',auto:'monitor'}[b.dataset.th],16);b.onclick=()=>setTheme(b.dataset.th)});
 document.querySelectorAll('[data-ic]').forEach(b=>b.insertAdjacentHTML('afterbegin',ic(b.dataset.ic,15)));
