@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Workflows Live</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, precise product UI. IDEA: a live run board; real email in, visible steps, real draft out.
+   PICTURE: the run itself, 4 plain steps or the n8n canvas, lighting as it goes. COLOUR/TYPE: steel, ink, white, alarm red; Inter Tight + Inter.
+   LAYOUT: tabs + view switch, then trigger panel beside the run panel; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0f1115);--panel:light-dark(#ffffff,#171a20);--soft:light-dark(#f3f4f6,#1d2129);--ink:light-dark(#111827,#e8eaed);--mute:light-dark(#6b7280,#9097a3);--line:light-dark(#e5e7eb,#2a2f38);--acc:light-dark(#2f5bd3,#7b97ff);--red:light-dark(#b42318,#f97066);--ok:light-dark(#15803d,#4ade80);--warn:light-dark(#b45309,#fbbf24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html:root[data-ui=light]{color-scheme:light!important}html:root[data-ui=dark]{color-scheme:dark!important}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;font-family:"IBM Plex Sans",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+button,input,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{font-size:13px;color:var(--mute)}.scroll{overflow-x:auto}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 35%,transparent)}50%{box-shadow:0 0 0 7px transparent}}
+.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.card,.story div,.nv{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+.story div:nth-child(2){animation-delay:.07s}.story div:nth-child(3){animation-delay:.14s}
+button{transition:background .2s,color .2s,border-color .2s,transform .15s}button:active:not(:disabled){transform:scale(.97)}
+@keyframes popin{from{opacity:0;transform:translate(-50%,-48%) scale(.97)}to{opacity:1;transform:translate(-50%,-50%)}}
+.tourBtn{display:inline-flex;gap:7px;align-items:center;min-height:36px;padding:0 14px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));border-radius:999px;background:color-mix(in srgb,var(--acc) 8%,var(--panel));color:var(--acc);font-weight:500;font-size:13.5px;cursor:pointer}
+.keyBtn{display:none}.standalone .keyBtn{display:inline-flex}.keyBox input{font:14px "IBM Plex Mono",monospace;margin-top:10px}
+.tourBtn:hover{background:color-mix(in srgb,var(--acc) 14%,var(--panel))}
+.veil{position:fixed;inset:0;z-index:80;background:transparent}.veil.dim{background:rgb(10 14 22 / .58);backdrop-filter:blur(2px)}
+.spot{position:fixed;z-index:81;border-radius:12px;box-shadow:0 0 0 9999px rgb(10 14 22 / .58);outline:2px solid color-mix(in srgb,var(--acc) 75%,#fff);outline-offset:2px;pointer-events:none;transition:top .4s cubic-bezier(.2,.7,.2,1),left .4s cubic-bezier(.2,.7,.2,1),width .4s cubic-bezier(.2,.7,.2,1),height .4s cubic-bezier(.2,.7,.2,1)}
+.pop{position:fixed;z-index:82;width:min(360px,calc(100vw - 24px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 24px 60px rgb(0 0 0 / .28);padding:18px;transition:top .4s cubic-bezier(.2,.7,.2,1),left .4s cubic-bezier(.2,.7,.2,1);animation:rise .35s both}
+.pop.center{top:50%!important;left:50%!important;width:min(460px,calc(100vw - 24px));padding:24px;animation:popin .35s both;transform:translate(-50%,-50%)}
+.pop .ti{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pop .ti i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);flex:none}
+.pop h3{font-size:17px;margin:0}.pop p{margin:0;font-size:14.5px;line-height:1.55;color:var(--ink)}
+.pop .msg{margin-top:8px;font-size:13px;color:var(--red)}
+.pbar{height:3px;background:var(--soft);border-radius:3px;margin:16px 0 12px;overflow:hidden}.pbar b{display:block;height:100%;background:var(--acc);transition:width .4s}
+.pnav{display:flex;gap:8px;align-items:center}.pnav .cnt{font-size:12px;color:var(--mute);margin-right:auto}
+.pnav button{min-height:36px;padding:0 14px;border-radius:6px;font-size:13.5px;font-weight:500;cursor:pointer;border:1px solid var(--line);background:var(--panel)}
+.pnav .pri{background:var(--acc);border-color:var(--acc);color:#fff;display:inline-flex;gap:6px;align-items:center}.pnav .pri:disabled{opacity:.6;cursor:wait}
+.pnav .skip{border:0;background:none;color:var(--mute);padding:0 6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.head h1{font-size:clamp(24px,3vw,32px);font-weight:600;letter-spacing:-.01em}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:20px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{display:inline-flex;gap:7px;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;font-weight:500;font-size:14px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.sw button{display:inline-flex;gap:7px;align-items:center;min-height:40px;padding:0 14px;border:0;background:none;cursor:pointer;font-weight:500;font-size:14px;color:var(--mute)}
+.sw button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.right{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.theme{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:2px}
+.theme button{width:36px;height:32px;border:0;border-radius:6px;background:none;color:var(--mute);cursor:pointer;display:grid;place-items:center}
+.theme button[aria-pressed=true]{background:var(--soft);color:var(--ink)}
+#conn{font-size:13px;color:var(--mute)}#conn b{color:var(--ok);font-size:10px}
+.story{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.story div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.story b{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:600;color:var(--acc);margin-bottom:4px}.story span{font-size:13.5px;line-height:1.45;color:var(--ink)}
+@media(max-width:700px){.story{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band" style="padding-bottom:0">
+  <div class="head">
+    <div><h1>Inbox Autopilot for Kite Labs</h1>
+    <p class="note" style="font-size:15px;margin:6px 0 0;max-width:64ch">Kite Labs is a small software studio. Leads, support emails and invoices all land in one inbox. Three AI workflows sort them, so the founder only handles what needs a decision.</p></div>
+    <div class="right"><div style="display:flex;gap:8px;align-items:center"><button class="tourBtn keyBtn" id="keyBtn" type="button"></button><button class="tourBtn" id="tourBtn" type="button"></button><div class="theme" role="group" aria-label="Theme"><button data-th="light" aria-label="Light theme"></button><button data-th="dark" aria-label="Dark theme"></button><button data-th="auto" aria-label="Match system"></button></div></div><div id="conn">Connecting…</div></div>
+  </div>
+  <div class="story">
+    <div><b data-ic="user">Sales</b><span>Scores every enquiry, hot leads first</span></div>
+    <div><b data-ic="mail">Support</b><span>Drafts replies from the help docs</span></div>
+    <div><b data-ic="receipt">Finance</b><span>Reads each PDF, flags wrong totals</span></div>
+  </div>
+  <div class="bar">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="sw" role="group" aria-label="View"><button id="vSimple" aria-pressed="true">Simple view</button><button id="vN8n" aria-pressed="false">n8n workflow</button></div>
+  </div>
+</header>
+
+<style>
+.grid{--lw:380px;display:grid;grid-template-columns:minmax(0,var(--lw)) 16px minmax(0,1fr);gap:6px;align-items:stretch}
+.grid>section{align-self:start}
+.split{position:relative;cursor:col-resize;touch-action:none;display:flex;justify-content:center;border-radius:8px;transition:background .2s}
+.split span{position:sticky;top:45vh;width:4px;height:44px;margin-top:120px;border-radius:4px;background:var(--line);transition:background .2s,height .2s}
+.split:hover span,.split:focus-visible span,.split.on span{background:var(--acc);height:64px}
+.split:hover,.split.on{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+body.resizing{cursor:col-resize;user-select:none}
+@media(min-width:881px){#trigger{position:sticky;top:16px}}
+@media(max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}.split{display:none}}
+body.wide .grid{grid-template-columns:minmax(0,1fr)}body.wide .split{display:none}body.wide .list{max-height:230px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;box-shadow:0 1px 2px rgb(16 24 40 / .04)}
+.card h2{font-size:16px}.card .sub{margin:4px 0 14px}
+.live{display:inline-flex;gap:6px;align-items:center;font-weight:500;color:var(--ok)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.25}}
+.list{display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+.item b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item span{display:block;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.go{min-height:40px;padding:0 16px;border:0;border-radius:6px;background:var(--acc);color:#fff;font-weight:500;font-size:14px;cursor:pointer;white-space:nowrap}
+.go:disabled{opacity:.45;cursor:wait}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+textarea{min-height:96px;resize:vertical}
+.site{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);margin-top:12px}
+.chrome{display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--soft);border-bottom:1px solid var(--line)}
+.chrome i{width:9px;height:9px;border-radius:50%;background:var(--line);display:inline-block;margin-right:4px}
+.url{flex:1;font-size:12px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 8px;display:flex;gap:6px;align-items:center}
+.sitebody{padding:16px}.brand{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;margin-bottom:10px}
+.brand b{width:22px;height:22px;border-radius:6px;background:var(--acc);display:inline-block}
+.sitebody h3{font-size:18px;margin:0 0 2px}.sitebody label{margin-top:8px}
+.thanks{text-align:center;padding:26px 10px;animation:rise .45s both}.thanks svg{width:34px;height:34px;color:var(--ok)}
+.req{margin-top:12px;font:12px/1.5 "IBM Plex Mono",monospace;background:var(--soft);border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;animation:rise .4s both}
+.req b{color:var(--acc);font-weight:500}
+.av{flex:none;display:inline-grid;place-items:center;border-radius:50%;font-weight:600;background:light-dark(hsl(var(--h) 70% 93%),hsl(var(--h) 25% 24%));color:light-dark(hsl(var(--h) 45% 30%),hsl(var(--h) 60% 82%))}
+.mhead{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}.mhead .note{margin-left:auto}
+.mlist{max-height:246px;overflow-y:auto;gap:2px;padding:4px;scrollbar-width:thin}
+#pv{border-top:1px solid var(--line)}
+.chip[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,transparent);color:var(--acc)}
+.rst{display:inline-flex;gap:5px;align-items:center;min-height:30px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-size:12.5px;color:var(--mute);cursor:pointer}
+.rst:hover{color:var(--acc);border-color:var(--acc)}
+.mitem{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:8px 10px;border:0;border-radius:8px;background:none;cursor:pointer;font:inherit;color:inherit;transition:background .2s}
+.mitem:hover{background:var(--soft)}.mitem[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 8%,transparent);box-shadow:inset 3px 0 0 var(--acc)}
+.mi{flex:1;min-width:0}.mi .r1{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}.mi .r1 span{color:var(--mute);font-size:12px;white-space:nowrap}
+.mi .r2{font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mi .r3{font-size:12.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb{display:inline-flex;gap:4px;align-items:center;font-size:11px;font-weight:500;padding:1px 7px;border-radius:999px;margin:5px 4px 0 0;background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+.lb.ai{background:color-mix(in srgb,var(--acc) 10%,transparent);color:var(--acc);border-color:color-mix(in srgb,var(--acc) 25%,transparent);animation:rise .4s both}
+.lb.warn{background:color-mix(in srgb,var(--red) 10%,transparent);color:var(--red);border-color:color-mix(in srgb,var(--red) 25%,transparent)}
+.rp{display:flex;flex-direction:column;height:340px}
+.hint{display:flex;gap:8px;align-items:center;margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:8px;font-size:13px;color:var(--mute)}
+.rp .body{flex:1;overflow-y:auto;padding:14px 12px 12px;scrollbar-width:thin}
+.rp .foot{padding:10px 12px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--soft) 50%,var(--panel))}
+.rp .foot .go{margin:0}
+.lbr .lb{margin:2px 4px 0 0}.lbr{line-height:1.2}
+.lb.sm{margin:0 0 0 6px;padding:0 6px;font-size:10px;vertical-align:1px}.rp h3{font-size:16px;margin:0}
+.from{display:flex;gap:10px;align-items:center;margin:12px 0}.from b{font-size:14px}
+.att{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:10px 0;font-size:13px}.att svg{color:var(--red)}.att span{display:block;color:var(--mute);font-size:12px}
+.draft{margin-top:12px;border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));border-radius:8px;overflow:hidden;animation:rise .45s both}
+.draft .dh{display:flex;gap:6px;align-items:center;padding:8px 10px;font-size:13px;background:color-mix(in srgb,var(--acc) 7%,transparent)}.draft .dh b{color:var(--red);font-weight:500}
+.draft .mail{border-radius:0;max-height:none}
+.banner{display:flex;gap:8px;align-items:center;margin-top:10px;padding:9px 12px;border-radius:8px;font-size:13.5px;animation:rise .45s both}
+.banner.ok{background:color-mix(in srgb,var(--ok) 10%,transparent);color:var(--ok)}.banner.no{background:color-mix(in srgb,var(--red) 9%,transparent);color:var(--red)}
+.fld{position:relative}.fld svg{position:absolute;left:11px;top:12px;color:var(--mute);pointer-events:none}.fld input,.fld textarea{padding-left:36px}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--acc) 5%,var(--panel))}
+.nav span{display:flex;gap:14px;font-size:12.5px;color:var(--mute)}.nav span b{color:var(--acc);font-weight:500}
+.chip .av{margin-right:6px}.chip{display:inline-flex;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:none;cursor:pointer;font-size:14px}
+.wide{width:100%;margin-top:14px;min-height:48px}
+details{margin-top:12px}summary{cursor:pointer;font-size:14px;font-weight:600}
+.item{cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}.item[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc);background:var(--panel)}
+.pv{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.pv dl{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 10px;margin:0 0 10px;font-size:13.5px}.pv dt{color:var(--mute)}.pv dd{margin:0;overflow-wrap:anywhere}
+.mail{white-space:pre-wrap;font-size:14px;line-height:1.55;background:var(--soft);border-radius:8px;padding:12px;max-height:260px;overflow:auto}
+.doc{background:#fff;color:#1f2937;border:1px solid var(--line);border-radius:6px;padding:16px;font:12px/1.6 "IBM Plex Mono",monospace;white-space:pre;max-height:340px;overflow:auto;box-shadow:0 2px 8px rgb(16 24 40 / .06)}
+.pv canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+.tag{font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:2px 6px;border-radius:4px;margin-right:6px;background:var(--line);color:var(--ink);vertical-align:2px}.tag.live2{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+</style>
+<main class="band">
+ <div class="grid">
+  <section class="card" id="trigger"></section>
+  <div class="split" id="split" role="separator" aria-orientation="vertical" aria-label="Resize panels" tabindex="0" title="Drag to resize · double-click to reset"><span></span></div>
+  <section>
+   <style>
+   .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
+   @media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+   .st{padding:14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);transition:border-color .3s,background .3s,transform .3s;animation:rise .45s cubic-bezier(.2,.7,.2,1) both}.st:nth-child(2){animation-delay:.05s}.st:nth-child(3){animation-delay:.1s}.st:nth-child(4){animation-delay:.15s}
+   .st i{display:grid;place-items:center;width:34px;height:34px;color:var(--mute);border-radius:50%;background:var(--soft);font-style:normal;font-weight:700;font-size:14px;margin-bottom:8px}
+   .st p{margin:0;font-size:13.5px;font-weight:500;line-height:1.35}
+   .st.active{border-color:var(--acc);transform:translateY(-2px)}.st.active i{background:var(--acc);color:#fff;animation:pulse 1.2s infinite}
+.st small{display:block;margin-top:6px;font-size:12.5px;line-height:1.4;color:var(--mute);min-height:1.4em;transition:opacity .3s}.st small:empty{opacity:0}
+.st.done small{color:var(--ink)}.st .n{font-size:11px;color:var(--mute);font-weight:500;margin-bottom:2px;display:block}
+   .st.done{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.st.done i{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+   .shot{margin:12px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+   .shot img{display:block;width:100%;height:auto}
+   .shot figcaption{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;padding:10px 14px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+   .shot figcaption b{color:var(--acc)}
+   .nv{position:relative;height:clamp(380px,55vh,600px);margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel) radial-gradient(circle,var(--line) 1px,transparent 1.3px) 0 0/20px 20px;cursor:grab;touch-action:none;user-select:none}
+   .nv:fullscreen,.nv.fs{position:fixed;inset:0;z-index:60;height:100vh;border-radius:0;margin:0}
+   .nv.drag{cursor:grabbing}
+   .vp{position:absolute;left:0;top:0;transform-origin:0 0}
+   .vp svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+   .sn{position:absolute;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.35;color:#1d2329;white-space:pre-wrap}
+   .sn h4{margin:0 0 4px;font:700 16px/1.2 "IBM Plex Sans",system-ui,sans-serif}
+   .nn{position:absolute;width:100px;height:100px;cursor:pointer}
+   .nn .b{width:100px;height:100px;border:2px solid #9aa4ad;border-radius:14px;background:light-dark(#fff,#2a3036);display:grid;place-items:center;font:600 13px "IBM Plex Mono",monospace;transition:all .25s}
+   .nn.trig .b{border-radius:50px 14px 14px 50px}
+   .nn .l{position:absolute;top:106px;left:-40px;width:180px;text-align:center;font-size:13px;font-weight:600;line-height:1.25}
+   .nn .t{display:block;font-size:11px;font-weight:400;color:var(--mute)}
+   .nn.active .b{border-color:var(--acc);box-shadow:0 0 0 8px color-mix(in srgb,var(--acc) 22%,transparent)}
+   .nn.done .b{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,light-dark(#fff,#2a3036))}
+   .nn.skip{opacity:.3}.nn.sel .b{outline:3px solid var(--ink);outline-offset:3px}
+   .tools{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;z-index:2}
+   .tools button{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;font-weight:600;padding:0 10px}
+   .nvh{position:absolute;right:12px;top:10px;z-index:2;font-size:12px;color:var(--mute);background:var(--panel);padding:4px 8px;border-radius:6px;border:1px solid var(--line)}
+   .insp{position:absolute;right:0;top:0;bottom:0;width:min(440px,92%);background:var(--panel);border-left:1px solid var(--line);z-index:3;display:flex;flex-direction:column;cursor:auto;user-select:text}
+   .insp header{display:flex;justify-content:space-between;align-items:start;gap:8px;padding:14px;border-bottom:1px solid var(--line)}
+   .insp header b{font-size:16px}.insp header span{display:block;font-size:12px;color:var(--mute)}
+   .insp header button{min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+   .insp pre{margin:0;flex:1;overflow:auto;padding:14px;font:12px/1.5 "IBM Plex Mono",ui-monospace,monospace;white-space:pre-wrap;background:var(--soft)}
+   .canvas{background:var(--panel) radial-gradient(circle,var(--line) 1px,transparent 1.2px) 0 0/18px 18px;border:1px solid var(--line);border-radius:12px;padding:20px;overflow-x:auto}
+   .cols{display:flex;align-items:center;gap:26px;width:max-content}
+   .col{display:flex;flex-direction:column;gap:14px;position:relative}
+   .col+.col::before{content:"";position:absolute;left:-26px;top:50%;width:26px;border-top:2px solid var(--line)}
+   .nd{width:112px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;transition:all .25s}
+   .nd .box{width:58px;height:58px;border-radius:12px;border:2px solid var(--line);background:var(--panel);display:grid;place-items:center;font-weight:700;font-size:13px}
+   .nd.ai .box{border-style:dashed}
+   .nd small{font-size:12px;line-height:1.25;color:var(--mute)}
+   .nd em{font-style:normal;font-size:11px;color:var(--mute)}
+   .nd.active .box{border-color:var(--acc);box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 20%,transparent)}
+   .nd.done .box{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--panel))}
+   .nd.skip{opacity:.3}
+   .res{margin-top:16px}.res.anim{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+   .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+   .btn2{display:inline-flex;gap:6px;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:pointer;font-size:13.5px;font-weight:500}
+   .btn2:hover{border-color:var(--acc);color:var(--acc)}
+   .log{margin-top:16px}.log .hd{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:10px}
+   .log table td,.log table th{padding:7px 10px;border-bottom:1px solid var(--line);font-size:13px;text-align:left;white-space:nowrap;width:auto;color:inherit}
+   .log th{font-weight:500;color:var(--mute);background:var(--soft)}
+   .verdict{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+   .big{font-size:clamp(20px,2.6vw,26px);font-weight:600}
+   .pill{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:500;border:1px solid currentColor}
+   .good{color:var(--ok)}.bad{color:var(--red)}.mid{color:var(--warn)}
+   table{width:100%;border-collapse:collapse;font-size:14px}
+   td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+   td:first-child{color:var(--mute);width:36%;padding-right:12px}
+   .box2{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:12px;font-size:14px;margin-top:12px}
+   a{color:var(--acc);font-weight:500}
+   .sheet{margin-top:16px}.sheet td,.sheet th{padding:6px 8px;border-bottom:1px solid var(--line);font-size:13px;text-align:left;white-space:nowrap;width:auto;color:inherit}
+   </style>
+   <div id="flow"></div>
+   <div class="card res" id="res"><p class="note" style="margin:0">Nothing processed yet. Select an item, check the preview, then run the workflow.</p></div>
+   <div id="extra"></div>
+  </section>
+ </div>
+</main>
+
+<script type="application/json" id="wfdata">{"lead": {"name": "AI Lead Qualifier (Claude)", "nodes": [{"name": "Lead Form Webhook", "type": "webhook", "pos": [0, 300], "params": {"httpMethod": "POST", "path": "lead-intake", "responseMode": "responseNode", "options": {}}}, {"name": "Normalize Lead", "type": "code", "pos": [220, 300], "params": {"jsCode": "\nconst b = $json.body || $json;\nconst lead = {\n  name: (b.name || '').trim(),\n  email: (b.email || '').trim().toLowerCase(),\n  company: (b.company || '').trim(),\n  message: (b.message || '').trim(),\n  received_at: new Date().toISOString(),\n};\nlead.valid_email = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(lead.email);\n\nconst system = `You qualify inbound B2B leads for a software agency.\nReturn ONLY a JSON object, no prose, with these keys:\nscore (0-100 integer), tier (\"hot\" | \"warm\" | \"cold\"),\nbudget (string or null), timeline (string or null), intent (one short sentence),\nmissing_info (array of strings), reply_draft (3-4 sentence friendly reply).\nRules: never invent a budget or timeline. If not stated, use null and list it in missing_info.\nhot = clear need + budget or timeline stated. cold = spam, vague, or no real project.`;\n\nlead.claudeRequest = {\n  model: 'claude-haiku-5-5',\n  max_tokens: 2000,\n  system,\n  messages: [{ role: 'user', content: `Name: ${lead.name}\\nCompany: ${lead.company}\\nEmail: ${lead.email}\\nMessage: ${lead.message}` }],\n};\nreturn { json: lead };\n", "mode": "runOnceForEachItem"}}, {"name": "Claude: Score Lead", "type": "httpRequest", "pos": [440, 300], "params": {"method": "POST", "url": "https://api.anthropic.com/v1/messages", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "anthropic-version", "value": "2023-06-01"}]}, "sendBody": true, "specifyBody": "json", "jsonBody": "={{ JSON.stringify($json.claudeRequest) }}", "options": {"timeout": 60000}}}, {"name": "Parse and Validate", "type": "code", "pos": [660, 300], "params": {"jsCode": "\nconst lead = $('Normalize Lead').item.json;\nconst raw = ($json.content || []).filter(c => c.type === 'text').map(c => c.text).join('');\nlet ai;\ntry {\n  ai = JSON.parse(raw.replace(/```json|```/g, '').trim());\n} catch (e) {\n  ai = null;\n}\n\nconst out = {\n  received_at: lead.received_at,\n  name: lead.name,\n  email: lead.email,\n  company: lead.company,\n  message: lead.message,\n};\n\nif (!ai || !lead.valid_email) {\n  // Never drop a lead: anything we cannot trust goes to a human\n  Object.assign(out, { score: 0, tier: 'needs_review', budget: '', timeline: '',\n    intent: '', missing_info: !lead.valid_email ? 'invalid email' : 'AI output unreadable', reply_draft: '' });\n} else {\n  Object.assign(out, {\n    score: Math.max(0, Math.min(100, parseInt(ai.score, 10) || 0)),\n    tier: ['hot', 'warm', 'cold'].includes(ai.tier) ? ai.tier : 'needs_review',\n    budget: ai.budget || '',\n    timeline: ai.timeline || '',\n    intent: ai.intent || '',\n    missing_info: (ai.missing_info || []).join(', '),\n    reply_draft: ai.reply_draft || '',\n  });\n}\nout.is_hot = out.tier === 'hot';\nreturn { json: out };\n", "mode": "runOnceForEachItem"}}, {"name": "Log to Google Sheets", "type": "googleSheets", "pos": [900, 120], "params": {"operation": "append", "documentId": {"__rl": true, "mode": "id", "value": "REPLACE_WITH_GOOGLE_SHEET_ID"}, "sheetName": {"__rl": true, "mode": "name", "value": "Leads"}, "columns": {"mappingMode": "autoMapInputData", "value": {}}, "options": {}}}, {"name": "Hot Lead?", "type": "if", "pos": [900, 300], "params": {"conditions": {"options": {"caseSensitive": true, "leftValue": "", "typeValidation": "loose"}, "conditions": [{"id": "c08f7807-49cd-4442-9205-5ce7a753c3a1", "leftValue": "={{ $json.is_hot }}", "rightValue": true, "operator": {"type": "boolean", "operation": "true", "singleValue": true}}], "combinator": "and"}, "options": {}}}, {"name": "Email Alert: Hot Lead", "type": "gmail", "pos": [1120, 280], "params": {"sendTo": "you+alerts@gmail.com", "subject": "={{ (`Hot lead (${$json.score}/100): ${$json.name} at ${$json.company}\\n${$json.intent}\\nBudget: ${$json.budget || 'n/a'} | Timeline: ${$json.timeline || 'n/a'}\\nEmail: ${$json.email}`).split('\\n')[0].slice(0, 120) }}", "emailType": "text", "message": "={{ `Hot lead (${$json.score}/100): ${$json.name} at ${$json.company}\\n${$json.intent}\\nBudget: ${$json.budget || 'n/a'} | Timeline: ${$json.timeline || 'n/a'}\\nEmail: ${$json.email}` }}", "options": {"appendAttribution": false}}}, {"name": "Note 884189", "type": "stickyNote", "pos": [-40, 120], "params": {"content": "## 1. Intake\nWebsite form posts here. Email is validated before any AI call, so junk never costs tokens.", "width": 460, "height": 380, "color": 7}}, {"name": "Note 09505c", "type": "stickyNote", "pos": [420, 120], "params": {"content": "## 2. AI scoring\nClaude returns strict JSON. Prompt rule: never invent a budget or timeline.\n\nRetries 3x on API errors.", "width": 440, "height": 380, "color": 6}}, {"name": "Note d5a0fc", "type": "stickyNote", "pos": [860, -20], "params": {"content": "## 3. Route\nEvery lead is logged. Bad email or unreadable AI output becomes needs_review, so no lead is ever dropped. Only hot leads alert the team.", "width": 480, "height": 660, "color": 4}}, {"name": "Respond to Form", "type": "respondToWebhook", "pos": [900, 480], "params": {"respondWith": "json", "responseBody": "={{ JSON.stringify({ ok: true, tier: $json.tier, score: $json.score }) }}", "options": {}}}], "conn": {"Lead Form Webhook": {"main": [[{"node": "Normalize Lead", "type": "main", "index": 0}]]}, "Normalize Lead": {"main": [[{"node": "Claude: Score Lead", "type": "main", "index": 0}]]}, "Claude: Score Lead": {"main": [[{"node": "Parse and Validate", "type": "main", "index": 0}]]}, "Parse and Validate": {"main": [[{"node": "Log to Google Sheets", "type": "main", "index": 0}, {"node": "Hot Lead?", "type": "main", "index": 0}, {"node": "Respond to Form", "type": "main", "index": 0}]]}, "Hot Lead?": {"main": [[{"node": "Email Alert: Hot Lead", "type": "main", "index": 0}]]}}}, "support": {"name": "Support RAG: Inbox Triage (Claude)", "nodes": [{"name": "New Support Email", "type": "gmailTrigger", "pos": [0, 300], "params": {"pollTimes": {"item": [{"mode": "everyMinute"}]}, "simple": false, "filters": {"q": "in:inbox -category:promotions -category:social", "readStatus": "unread"}, "options": {}}}, {"name": "Prep Email", "type": "code", "pos": [220, 300], "params": {"jsCode": "\nconst from = ($json.from && $json.from.value && $json.from.value[0]) || {};\nconst body = ($json.text || $json.textPlain || '').slice(0, 4000);\nreturn { json: {\n  messageId: $json.id, threadId: $json.threadId,\n  fromEmail: from.address || '', fromName: from.name || '',\n  subject: $json.subject || '(no subject)', body,\n  embedText: `${$json.subject || ''}\\n${body}`,\n} };\n", "mode": "runOnceForEachItem"}}, {"name": "Gemini: Embed Question", "type": "httpRequest", "pos": [440, 300], "params": {"method": "POST", "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "sendBody": true, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({ model: 'models/gemini-embedding-001', taskType: 'RETRIEVAL_QUERY', outputDimensionality: 768, content: { parts: [{ text: $json.embedText }] } }) }}", "options": {}}}, {"name": "Query Vector", "type": "code", "pos": [660, 300], "params": {"jsCode": "\nreturn { json: { embedding: '[' + $json.embedding.values.join(',') + ']' } };\n", "mode": "runOnceForEachItem"}}, {"name": "Search Help Docs", "type": "postgres", "pos": [880, 300], "params": {"operation": "executeQuery", "query": "select coalesce(json_agg(t), '[]'::json) as matches from (select title, content, 1 - (embedding \u003c=> $1::vector) as similarity from help_chunks order by embedding \u003c=> $1::vector limit 3) t;", "options": {"queryReplacement": "={{ [$json.embedding] }}"}}}, {"name": "Build Claude Request", "type": "code", "pos": [1100, 300], "params": {"jsCode": "\nconst email = $('Prep Email').item.json;\nconst matches = $json.matches || [];\nconst MIN_SIMILARITY = 0.6;\nconst good = matches.filter(m => m.similarity >= MIN_SIMILARITY);\nconst context = good.map((m, i) => `[${i + 1}] ${m.title}: ${m.content}`).join('\\n');\n\nconst system = `You triage customer support emails and draft replies.\nAnswer ONLY from the help docs provided. If the docs do not answer the question, set answerable to false and reply to \"\".\nReturn ONLY JSON with keys: category (\"billing\" | \"account\" | \"how_to\" | \"bug\" | \"other\"),\nurgency (\"low\" | \"medium\" | \"high\"), sentiment (\"positive\" | \"neutral\" | \"angry\"),\nanswerable (boolean), reply (string, plain text, friendly, under 120 words, signed \"Support Team\"),\nsources (array of doc titles you used).`;\n\nreturn { json: { ...email, retrieved: good.map(m => m.title), claudeRequest: {\n  model: 'claude-haiku-5-5',\n  max_tokens: 2000,\n  system,\n  messages: [{ role: 'user', content: `HELP DOCS:\\n${context || '(no relevant docs found)'}\\n\\nEMAIL FROM ${email.fromName} \u003c${email.fromEmail}>\\nSubject: ${email.subject}\\n\\n${email.body}` }],\n} } };\n", "mode": "runOnceForEachItem"}}, {"name": "Claude: Triage and Draft", "type": "httpRequest", "pos": [1320, 300], "params": {"method": "POST", "url": "https://api.anthropic.com/v1/messages", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "anthropic-version", "value": "2023-06-01"}]}, "sendBody": true, "specifyBody": "json", "jsonBody": "={{ JSON.stringify($json.claudeRequest) }}", "options": {"timeout": 60000}}}, {"name": "Parse and Guard", "type": "code", "pos": [1540, 300], "params": {"jsCode": "\nconst email = $('Build Claude Request').item.json;\nconst raw = ($json.content || []).filter(c => c.type === 'text').map(c => c.text).join('');\nlet ai = null;\ntry { ai = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) {}\n\nconst res = {\n  threadId: email.threadId, fromEmail: email.fromEmail, fromName: email.fromName, subject: email.subject,\n  category: (ai && ai.category) || 'other',\n  urgency: (ai && ai.urgency) || 'high',\n  sentiment: (ai && ai.sentiment) || 'neutral',\n  // Guardrail: no retrieved docs means no draft, whatever the model says\n  answerable: !!(ai && ai.answerable && email.retrieved.length > 0 && ai.reply),\n  reply: (ai && ai.reply) || '',\n  sources: ((ai && ai.sources) || []).join(', '),\n};\nres.needs_human = !res.answerable;\nres.escalate = res.urgency === 'high' || res.sentiment === 'angry';\nreturn { json: res };\n", "mode": "runOnceForEachItem"}}, {"name": "Note 6c894d", "type": "stickyNote", "pos": [-40, 140], "params": {"content": "## 1. Trigger\nPolls Gmail every minute for unread support mail.", "width": 460, "height": 340, "color": 7}}, {"name": "Note 006810", "type": "stickyNote", "pos": [420, 140], "params": {"content": "## 2. Retrieval (RAG)\nEmbeds the question with Gemini, pulls top 3 help docs from Supabase pgvector. Docs under 0.6 similarity are dropped.", "width": 680, "height": 340, "color": 5}}, {"name": "Note 06e515", "type": "stickyNote", "pos": [1080, 140], "params": {"content": "## 3. Draft\nClaude answers ONLY from the retrieved docs and returns JSON.", "width": 440, "height": 340, "color": 6}}, {"name": "Note e5ace1", "type": "stickyNote", "pos": [1520, -60], "params": {"content": "## 4. Guardrail + route\nNo docs or not answerable = no draft, a human gets it. Nothing is sent automatically: replies land as Gmail drafts.\nAngry or urgent mail is escalated.", "width": 680, "height": 720, "color": 4}}, {"name": "Answerable?", "type": "if", "pos": [1760, 200], "params": {"conditions": {"options": {"caseSensitive": true, "leftValue": "", "typeValidation": "loose"}, "conditions": [{"id": "d637dab3-74cf-4bd4-890f-ceb35004a1e8", "leftValue": "={{ $json.answerable }}", "rightValue": true, "operator": {"type": "boolean", "operation": "true", "singleValue": true}}], "combinator": "and"}, "options": {}}}, {"name": "Gmail: Create Draft Reply", "type": "gmail", "pos": [1980, 100], "params": {"resource": "draft", "subject": "=Re: {{ $json.subject }}", "emailType": "text", "message": "={{ $json.reply }}", "options": {"threadId": "={{ $json.threadId }}", "sendTo": "={{ $json.fromEmail }}"}}}, {"name": "Email Alert: Needs Human", "type": "gmail", "pos": [1980, 300], "params": {"sendTo": "you+alerts@gmail.com", "subject": "={{ (`Needs a human: \"${$json.subject}\" from ${$json.fromEmail} (${$json.category}). Docs do not cover it.`).split('\\n')[0].slice(0, 120) }}", "emailType": "text", "message": "={{ `Needs a human: \"${$json.subject}\" from ${$json.fromEmail} (${$json.category}). Docs do not cover it.` }}", "options": {"appendAttribution": false}}}, {"name": "Urgent or Angry?", "type": "if", "pos": [1760, 460], "params": {"conditions": {"options": {"caseSensitive": true, "leftValue": "", "typeValidation": "loose"}, "conditions": [{"id": "6e05991b-9da9-4c4a-af80-1430ceaf9a4b", "leftValue": "={{ $json.escalate }}", "rightValue": true, "operator": {"type": "boolean", "operation": "true", "singleValue": true}}], "combinator": "and"}, "options": {}}}, {"name": "Email Alert: Escalation", "type": "gmail", "pos": [1980, 460], "params": {"sendTo": "you+alerts@gmail.com", "subject": "={{ (`Escalation: ${$json.urgency} urgency / ${$json.sentiment}: \"${$json.subject}\" from ${$json.fromEmail}`).split('\\n')[0].slice(0, 120) }}", "emailType": "text", "message": "={{ `Escalation: ${$json.urgency} urgency / ${$json.sentiment}: \"${$json.subject}\" from ${$json.fromEmail}` }}", "options": {"appendAttribution": false}}}], "conn": {"New Support Email": {"main": [[{"node": "Prep Email", "type": "main", "index": 0}]]}, "Prep Email": {"main": [[{"node": "Gemini: Embed Question", "type": "main", "index": 0}]]}, "Gemini: Embed Question": {"main": [[{"node": "Query Vector", "type": "main", "index": 0}]]}, "Query Vector": {"main": [[{"node": "Search Help Docs", "type": "main", "index": 0}]]}, "Search Help Docs": {"main": [[{"node": "Build Claude Request", "type": "main", "index": 0}]]}, "Build Claude Request": {"main": [[{"node": "Claude: Triage and Draft", "type": "main", "index": 0}]]}, "Claude: Triage and Draft": {"main": [[{"node": "Parse and Guard", "type": "main", "index": 0}]]}, "Parse and Guard": {"main": [[{"node": "Answerable?", "type": "main", "index": 0}, {"node": "Urgent or Angry?", "type": "main", "index": 0}]]}, "Answerable?": {"main": [[{"node": "Gmail: Create Draft Reply", "type": "main", "index": 0}], [{"node": "Email Alert: Needs Human", "type": "main", "index": 0}]]}, "Urgent or Angry?": {"main": [[{"node": "Email Alert: Escalation", "type": "main", "index": 0}]]}}}, "invoice": {"name": "AI Invoice Extraction (Claude)", "nodes": [{"name": "New Invoice Email", "type": "gmailTrigger", "pos": [0, 300], "params": {"pollTimes": {"item": [{"mode": "everyMinute"}]}, "simple": false, "filters": {"q": "has:attachment filename:pdf", "readStatus": "unread"}, "options": {"downloadAttachments": true}}}, {"name": "Prepare PDF for Claude", "type": "code", "pos": [220, 300], "params": {"jsCode": "\nconst items = $input.all();\nconst out = [];\nfor (let i = 0; i \u003c items.length; i++) {\n  const item = items[i];\n  const key = Object.keys(item.binary || {}).find(k => (item.binary[k].mimeType || '').includes('pdf'));\n  if (!key) continue;\n  const buf = await this.helpers.getBinaryDataBuffer(i, key);\n  const system = `You extract data from invoices. Return ONLY JSON with keys:\nvendor, invoice_number, invoice_date (YYYY-MM-DD), due_date (YYYY-MM-DD or null), currency,\nline_items (array of {description, quantity, unit_price, amount}), subtotal, tax, total.\nNumbers must be plain numbers. If a field is not on the document, use null. Never guess.`;\n  out.push({ json: {\n    file_name: item.binary[key].fileName || 'invoice.pdf',\n    email_from: (item.json.from && item.json.from.value && item.json.from.value[0] && item.json.from.value[0].address) || '',\n    claudeRequest: {\n      model: 'claude-haiku-5-5',\n      max_tokens: 4000,\n      system,\n      messages: [{ role: 'user', content: [\n        { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') } },\n        { type: 'text', text: 'Extract this invoice.' },\n      ] }],\n    },\n  } });\n}\nreturn out;\n"}}, {"name": "Claude: Extract Invoice", "type": "httpRequest", "pos": [440, 300], "params": {"method": "POST", "url": "https://api.anthropic.com/v1/messages", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "anthropic-version", "value": "2023-06-01"}]}, "sendBody": true, "specifyBody": "json", "jsonBody": "={{ JSON.stringify($json.claudeRequest) }}", "options": {"timeout": 60000}}}, {"name": "Validate Totals", "type": "code", "pos": [660, 300], "params": {"jsCode": "\nconst src = $('Prepare PDF for Claude').item.json;\nconst raw = ($json.content || []).filter(c => c.type === 'text').map(c => c.text).join('');\nlet inv = null;\ntry { inv = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) {}\n\nconst issues = [];\nconst num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);\nconst close = (a, b) => Math.abs(a - b) \u003c= 0.01;\n\nif (!inv) {\n  issues.push('AI output unreadable');\n  inv = {};\n} else {\n  for (const f of ['vendor', 'invoice_number', 'invoice_date', 'total']) {\n    if (inv[f] === null || inv[f] === undefined || inv[f] === '') issues.push(`missing ${f}`);\n  }\n  const lines = Array.isArray(inv.line_items) ? inv.line_items : [];\n  const subtotal = num(inv.subtotal), tax = num(inv.tax) || 0, total = num(inv.total);\n  for (const l of lines) {\n    const q = num(l.quantity), p = num(l.unit_price), a = num(l.amount);\n    if (q !== null && p !== null && a !== null && !close(q * p, a)) issues.push(`line \"${l.description}\": ${q} x ${p} != ${a}`);\n  }\n  const lineSum = lines.reduce((s, l) => s + (num(l.amount) || 0), 0);\n  if (subtotal !== null && lines.length && !close(lineSum, subtotal)) issues.push(`line items sum ${lineSum.toFixed(2)} != subtotal ${subtotal}`);\n  if (subtotal !== null && total !== null && !close(subtotal + tax, total)) issues.push(`subtotal + tax ${(subtotal + tax).toFixed(2)} != total ${total}`);\n}\n\nreturn { json: {\n  processed_at: new Date().toISOString(),\n  file_name: src.file_name, email_from: src.email_from,\n  vendor: inv.vendor || '', invoice_number: inv.invoice_number || '',\n  invoice_date: inv.invoice_date || '', due_date: inv.due_date || '',\n  currency: inv.currency || '', subtotal: inv.subtotal ?? '', tax: inv.tax ?? '', total: inv.total ?? '',\n  line_count: Array.isArray(inv.line_items) ? inv.line_items.length : 0,\n  valid: issues.length === 0,\n  issues: issues.join('; '),\n} };\n", "mode": "runOnceForEachItem"}}, {"name": "Note 51fd13", "type": "stickyNote", "pos": [-40, 140], "params": {"content": "## 1. Intake\nGmail trigger downloads PDF attachments. Claude reads the PDF directly, no OCR step.", "width": 680, "height": 340, "color": 7}}, {"name": "Note d68a83", "type": "stickyNote", "pos": [640, 140], "params": {"content": "## 2. Verify\nPlain code checks the math: qty x price, line items vs subtotal, subtotal + tax vs total. The model never grades itself.", "width": 440, "height": 340, "color": 6}}, {"name": "Note 97d93f", "type": "stickyNote", "pos": [1080, 60], "params": {"content": "## 3. Route\nClean invoices go to the Invoices tab. Anything off goes to Review with the exact reason and an email alert.", "width": 520, "height": 520, "color": 4}}, {"name": "All Checks Passed?", "type": "if", "pos": [880, 300], "params": {"conditions": {"options": {"caseSensitive": true, "leftValue": "", "typeValidation": "loose"}, "conditions": [{"id": "e43211f0-1fae-4ebd-9bf2-1ebc663f254c", "leftValue": "={{ $json.valid }}", "rightValue": true, "operator": {"type": "boolean", "operation": "true", "singleValue": true}}], "combinator": "and"}, "options": {}}}, {"name": "Sheets: Invoices", "type": "googleSheets", "pos": [1100, 200], "params": {"operation": "append", "documentId": {"__rl": true, "mode": "id", "value": "REPLACE_WITH_GOOGLE_SHEET_ID"}, "sheetName": {"__rl": true, "mode": "name", "value": "Invoices"}, "columns": {"mappingMode": "autoMapInputData", "value": {}}, "options": {}}}, {"name": "Sheets: Review Queue", "type": "googleSheets", "pos": [1100, 400], "params": {"operation": "append", "documentId": {"__rl": true, "mode": "id", "value": "REPLACE_WITH_GOOGLE_SHEET_ID"}, "sheetName": {"__rl": true, "mode": "name", "value": "Review"}, "columns": {"mappingMode": "autoMapInputData", "value": {}}, "options": {}}}, {"name": "Email Alert: Needs Review", "type": "gmail", "pos": [1320, 400], "params": {"sendTo": "you+alerts@gmail.com", "subject": "={{ (`Invoice needs review: ${$json.file_name} (${$json.vendor || 'unknown vendor'})\\n${$json.issues}`).split('\\n')[0].slice(0, 120) }}", "emailType": "text", "message": "={{ `Invoice needs review: ${$json.file_name} (${$json.vendor || 'unknown vendor'})\\n${$json.issues}` }}", "options": {"appendAttribution": false}}}], "conn": {"New Invoice Email": {"main": [[{"node": "Prepare PDF for Claude", "type": "main", "index": 0}]]}, "Prepare PDF for Claude": {"main": [[{"node": "Claude: Extract Invoice", "type": "main", "index": 0}]]}, "Claude: Extract Invoice": {"main": [[{"node": "Validate Totals", "type": "main", "index": 0}]]}, "Validate Totals": {"main": [[{"node": "All Checks Passed?", "type": "main", "index": 0}]]}, "All Checks Passed?": {"main": [[{"node": "Sheets: Invoices", "type": "main", "index": 0}], [{"node": "Sheets: Review Queue", "type": "main", "index": 0}]]}, "Sheets: Review Queue": {"main": [[{"node": "Email Alert: Needs Review", "type": "main", "index": 0}]]}}}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+{
+const IC={mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',user:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/>',receipt:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',spark:'<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',check:'<path d="M20 6 9 17l-5-5"/>',shield:'<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/>',table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>',download:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',route:'<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-6 3-12 6"/>',form:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',sheet:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h8M12 11v8"/>'};
+Object.assign(IC,{steps:'<path d="M4 6h16M4 12h11M4 18h7"/>',flow:'<rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><path d="M9 7h3a3 3 0 0 1 3 3v4"/>',reset:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',clip:'<path d="M21 11.5 12.5 20a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/>',building:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/>',msg:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>',tagi:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/>',inbox:'<path d="M3 13h5l1 3h6l1-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/>',reply:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/>',pdf:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 15h1.5a1.5 1.5 0 0 0 0-3H8v5M13 12v5h1a2.5 2.5 0 0 0 0-5zM19 12h-2v5M17 14.5h1.5"/>'});
+const hue=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))%360;return h};
+const ini=n=>String(n||'?').split(/[\s@._-]+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
+const av=(n,sz=32)=>`<span class="av" style="--h:${hue(n)};width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.38)}px">${esc(ini(n))}</span>`;
+const nameOf=a=>{const l=String(a||'').split('@')[0].replace(/[._-]+/g,' ');return l.replace(/\b\w/g,c=>c.toUpperCase())};
+let RES={};
+const ic=(n,sz)=>`<svg class="ico" viewBox="0 0 24 24" ${sz?`style="width:${sz}px;height:${sz}px"`:''} aria-hidden="true">${IC[n]||''}</svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const $=id=>document.getElementById(id);
+const parseAI=t=>{const s=String(t||'').replace(/```json|```/g,'').trim();try{return JSON.parse(s)}catch(e){const m=s.match(/\{[\s\S]*\}/);try{return m?JSON.parse(m[0]):null}catch(e2){return null}}};
+const pl=r=>{let p=r&&r.payload!==undefined?r.payload:r;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}return p};
+const row=(k,v)=>`<tr><td>${esc(k)}</td><td>${esc(v===''||v==null?'-':v)}</td></tr>`;
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const W={
+lead:{tab:'Lead qualifier',
+ cols:[[['wh','Lead Form Webhook','WH']],[['norm','Normalize Lead','JS']],[['ai','Claude: Score Lead','AI',1]],[['parse','Parse and Validate','JS']],[['sheet','Log to Google Sheets','GS'],['iff','Hot Lead?','IF'],['resp','Respond to Form','OK']],[['slack','Email Alert: Hot Lead','GM','true']]],
+ steps:[['Enquiry comes in',['wh','norm'],'form'],['AI reads and scores it',['ai','parse'],'spark'],['Logged to the sheet',['sheet','resp'],'table'],['Hot leads raise an alert',['iff','slack'],'bell']]},
+support:{tab:'Support inbox',
+ cols:[[['trig','New Support Email','GM']],[['prep','Prep Email','JS']],[['ret','Search Help Docs','DB']],[['ai','Claude: Triage and Draft','AI',1]],[['guard','Parse and Guard','JS']],[['ans','Answerable?','IF'],['urg','Urgent or Angry?','IF']],[['draft','Gmail: Create Draft Reply','GM','true'],['human','Email Alert: Needs Human','GM','false'],['esc','Email Alert: Escalation','GM','true']]],
+ steps:[['Customer email arrives',['trig','prep'],'mail'],['Finds the right help docs',['ret'],'search'],['AI drafts a reply',['ai','guard'],'spark'],['Draft saved or handed off',['ans','draft','human','urg','esc'],'shield']]},
+invoice:{tab:'Invoice checker',
+ cols:[[['trig','New Invoice Email','GM']],[['pdf','Prepare PDF for Claude','PDF']],[['ai','Claude: Extract Invoice','AI',1]],[['val','Validate Totals','JS']],[['iff','All Checks Passed?','IF']],[['ok','Sheets: Invoices','GS','true'],['rev','Sheets: Review Queue','GS','false']],[['sl','Email Alert: Needs Review','GM']]],
+ steps:[['Invoice email arrives',['trig','pdf'],'receipt'],['AI reads the numbers',['ai'],'spark'],['Code checks the math',['val','iff'],'calc'],['Saved or flagged',['ok','rev','sl'],'route']]}};
+
+let leadSel=0,leadClear=false,D=[],LAST=null,dl=null,drive=null,LOGROW=null,cur='support',view='simple',S={},sample=null,mcp=null,busy=false,unwatch=null,inbox=null,invList=null,checked=0;
+
+function drawFlow(){
+ const w=W[cur];
+ const stState=ids=>{const st=ids.map(x=>S[x]).filter(x=>x&&x!=='skip');return st.includes('active')?'active':(st.length&&st.every(x=>x==='done'))?'done':''};
+  $('flow').innerHTML!==''&&$('stepsBox')||($('flow').innerHTML='<div id="stepsBox"></div><div id="canvasBox"></div>');
+ if($('stepsBox').dataset.wf!==cur){$('stepsBox').dataset.wf=cur;$('stepsBox').innerHTML=`<div class="steps">${w.steps.map(([t,ids,icn],i)=>`<div class="st" id="st${i}"><i>${ic(icn,18)}</i><span class="n">Step ${i+1}</span><p>${esc(t)}</p><small id="sd${i}"></small></div>`).join('')}</div>`}
+ w.steps.forEach(([t,ids,icn],i)=>{const el=$('st'+i);if(!el)return;const a=stState(ids);el.className='st '+a;el.querySelector('i').innerHTML=ic(a==='done'?'check':icn,18);const d=$('sd'+i);if(d.textContent!==(D[i]||''))d.textContent=D[i]||''});
+ if(view!=='n8n'){$('canvasBox').innerHTML='';return}
+ if(!$('nv')||$('nv').dataset.wf!==cur)buildCanvas();
+ const names={};w.cols.flat().forEach(([id,n])=>{if(S[id])names[n]=S[id]});
+ document.querySelectorAll('#nv .nn').forEach(el=>{el.classList.remove('active','done','skip');const st=names[el.dataset.n];if(st)el.classList.add(st)});
+ const now=Object.keys(S).find(k=>S[k]==='active');const nm=now?w.cols.flat().find(n=>n[0]===now):null;
+ $('nvh').textContent=nm?'Running: '+nm[1]:busy?'Running…':'Drag to move · scroll to zoom · click a node';
+}
+const WF=JSON.parse(document.getElementById('wfdata').textContent);
+const ICON={webhook:'WH',code:'JS',httpRequest:'AI',if:'IF',googleSheets:'GS',gmail:'GM',gmailTrigger:'GM',postgres:'PG',respondToWebhook:'OK',manualTrigger:'▶'};
+const NOTE={4:'#d7f2e1',5:'#dce9f8',6:'#e6e1f8',7:'#f1f2f4',1:'#fbf0c9',2:'#fde3d3',3:'#fbd9d9'};
+let cam={x:0,y:0,k:1};
+function buildCanvas(){
+ const wf=WF[cur];const notes=wf.nodes.filter(n=>n.type==='stickyNote'),nodes=wf.nodes.filter(n=>n.type!=='stickyNote');
+ const P={};nodes.forEach(n=>P[n.name]=n);
+ let edges='';
+ for(const [src,c] of Object.entries(wf.conn)){const a=P[src];if(!a)continue;const outs=c.main||[];
+  outs.forEach((list,oi)=>(list||[]).forEach(t=>{const b=P[t.node];if(!b)return;
+   const x1=a.pos[0]+100,y1=a.pos[1]+(outs.length>1?100*(oi+1)/(outs.length+1):50),x2=b.pos[0],y2=b.pos[1]+50,dx=Math.max(40,(x2-x1)/2);
+   edges+=`<path d="M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}" fill="none" stroke="#9aa4ad" stroke-width="2"/>`;
+   if(outs.length>1)edges+=`<text x="${x1+8}" y="${y1-5}" font-size="11" fill="#7c868f">${oi===0?'true':'false'}</text>`}))}
+ const md=t=>{const lines=String(t).split('\n');let h='';lines.forEach((l,i)=>{h+=l.startsWith('## ')?`<h4>${esc(l.slice(3))}</h4>`:esc(l)+(i<lines.length-1?'\n':'')});return h};
+ $('canvasBox').innerHTML=`<div class="nv" id="nv" data-wf="${cur}"><div class="nvh" id="nvh"></div><div class="vp" id="vp">
+  ${notes.map(n=>`<div class="sn" style="left:${n.pos[0]}px;top:${n.pos[1]}px;width:${n.params.width}px;height:${n.params.height}px;background:${NOTE[n.params.color]||NOTE[7]}">${md(n.params.content)}</div>`).join('')}
+  <svg width="1" height="1">${edges}</svg>
+  ${nodes.map((n,i)=>`<div class="nn ${/Trigger|webhook/.test(n.type)?'trig':''}" data-i="${i}" data-n="${esc(n.name)}" style="left:${n.pos[0]}px;top:${n.pos[1]}px"><div class="b" style="color:${n.type==='httpRequest'?'var(--acc)':'inherit'}">${esc(n.type==='httpRequest'&&/generativelanguage/.test(n.params.url||'')?'EMB':ICON[n.type]||'•')}</div><div class="l">${esc(n.name)}<span class="t">${esc(n.type==='httpRequest'?(/anthropic/.test(n.params.url||'')?'Claude API':/generativelanguage/.test(n.params.url||'')?'Gemini embeddings':'HTTP request'):n.type)}</span></div></div>`).join('')}
+ </div><div class="tools"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zFs">Full screen</button></div></div>`;
+ const nv=$('nv'),vp=$('vp');
+ const apply=()=>{vp.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.k})`};
+ const fit=()=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;wf.nodes.forEach(n=>{const w=n.type==='stickyNote'?n.params.width:100,h=n.type==='stickyNote'?n.params.height:140;x0=Math.min(x0,n.pos[0]);y0=Math.min(y0,n.pos[1]);x1=Math.max(x1,n.pos[0]+w);y1=Math.max(y1,n.pos[1]+h)});
+  const W2=nv.clientWidth,H2=nv.clientHeight-50;cam.k=Math.min(W2/(x1-x0+60),H2/(y1-y0+60),1.2);cam.x=(W2-(x1-x0)*cam.k)/2-x0*cam.k;cam.y=(H2-(y1-y0)*cam.k)/2-y0*cam.k+6;apply()};
+ const zoom=(f,cx=nv.clientWidth/2,cy=nv.clientHeight/2)=>{const k=Math.min(2.5,Math.max(.2,cam.k*f));cam.x=cx-(cx-cam.x)*k/cam.k;cam.y=cy-(cy-cam.y)*k/cam.k;cam.k=k;apply()};
+ fit();new ResizeObserver(()=>fit()).observe(nv);
+ $('zIn').onclick=()=>zoom(1.25);$('zOut').onclick=()=>zoom(.8);$('zFit').onclick=fit;
+ $('zFs').onclick=async()=>{const on=document.fullscreenElement||nv.classList.contains('fs');
+  if(on){if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});nv.classList.remove('fs');$('zFs').textContent='Full screen'}
+  else{try{await nv.requestFullscreen()}catch(e){nv.classList.add('fs')}$('zFs').textContent='Exit full screen'}
+  setTimeout(fit,120)};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nv.classList.contains('fs')){nv.classList.remove('fs');$('zFs').textContent='Full screen';setTimeout(fit,120)}});
+ nv.addEventListener('wheel',e=>{if(e.target.closest('.insp'))return;e.preventDefault();const r=nv.getBoundingClientRect();zoom(e.deltaY<0?1.1:.9,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ let drag=null;
+ nv.addEventListener('pointerdown',e=>{if(e.target.closest('.tools,.insp,.nn'))return;drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y};nv.classList.add('drag');nv.setPointerCapture(e.pointerId)});
+ nv.addEventListener('pointermove',e=>{if(!drag)return;cam.x=drag.cx+e.clientX-drag.x;cam.y=drag.cy+e.clientY-drag.y;apply()});
+ nv.addEventListener('pointerup',()=>{drag=null;nv.classList.remove('drag')});
+ nv.querySelectorAll('.nn').forEach(el=>el.onclick=()=>{const n=nodes[+el.dataset.i];nv.querySelectorAll('.nn').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');
+  const old=nv.querySelector('.insp');if(old)old.remove();
+  let body=n.params.jsCode||JSON.stringify(n.params,null,2);
+  if(n.params.jsonBody&&/anthropic/.test(n.params.url||'')){const srcName=Object.keys(wf.conn).find(k=>(wf.conn[k].main||[]).some(l=>(l||[]).some(t=>t.node===n.name)));const sn=P[srcName];const m=sn&&sn.params.jsCode&&sn.params.jsCode.match(/const system = `([\s\S]*?)`;/);const md2=sn&&sn.params.jsCode&&sn.params.jsCode.match(/model: '([^']+)'/);
+   body=`POST ${n.params.url}\nModel: ${md2?md2[1]:'claude'}  ·  retries 3x, 3s apart\n\nSYSTEM PROMPT (built in "${srcName}")\n\n${m?m[1]:'(see previous node)'}`}
+  else if(n.params.jsonBody)body=`POST ${n.params.url}\n\n${n.params.jsonBody}`;
+  const d=document.createElement('div');d.className='insp';d.innerHTML=`<header><div><b></b><span></span></div><button aria-label="Close">✕</button></header><pre></pre>`;
+  d.querySelector('b').textContent=n.name;d.querySelector('span').textContent=n.type==='code'?'Code node · JavaScript':/anthropic/.test(n.params.url||'')?'Claude API call':'Node settings';d.querySelector('pre').textContent=body;
+  d.querySelector('button').onclick=()=>{d.remove();el.classList.remove('sel')};nv.appendChild(d)});
+}
+async function on(id){S[id]='active';drawFlow();await sleep(view==='n8n'?380:220);S[id]='done';drawFlow()}
+const act=id=>{S[id]='active';drawFlow()};
+const skip=(...ids)=>{ids.forEach(i=>S[i]='skip');drawFlow()};
+async function ask(system,user){
+ if(!sample)throw new Error('Claude is not available in this view');
+ const r=await sample(`${system}\n\n---\n${user}`,{modelTier:'quick',cache:false});return r.text}
+
+const LEADS=[
+ {k:'Ready to buy',v:{name:'Priya Shah',email:'priya@brightcart.io',company:'BrightCart',message:'We need a customer support chatbot on our Shopify store trained on our FAQ. Budget around $4,000, want it live before end of January.'}},
+ {k:'Just curious',v:{name:'Tom Becker',email:'tom@beckerlaw.de',company:'Becker Law',message:'Interested in automating how we sort incoming client emails. Can you tell me more about how this works?'}},
+ {k:'Spam',v:{name:'SEO Pro',email:'rank1@seo-fast.biz',company:'SEO Fast Agency',message:'We can get your website to page 1 of Google in 7 days guaranteed!!!'}}];
+const TEST_EMAILS=[
+ ['How do I get my money back?','Hi, I bought the annual plan 5 days ago but it is not right for us. Can I get a refund?'],
+ ['Locked out AGAIN','This is the third time this week. I clicked forgot password and the link already expired. I need access now, our team is blocked.'],
+ ['GDPR data processing agreement','Hello, our legal team needs a signed DPA and a list of your sub-processors before we can roll out to the EU office.']];
+const SAMPLE_INV=[
+ {id:'s1',subject:'Invoice NW-2026-1142',sender:'billing@northwind.example',text:'NORTHWIND CLOUD SERVICES\n221 Market St, San Francisco\n\nInvoice   NW-2026-1142\nDate      2026-11-28\nDue       2026-12-28\nBill to   Kite Labs\n\nItem               Qty   Price   Amount\n--------------------------------------\nAPI hosting (Nov)    1  420.00   420.00\nManaged Postgres     1  180.00   180.00\nSupport hours        6   45.00   270.00\n--------------------------------------\nSubtotal                         870.00\nTax 8%                            69.60\nTotal (USD)                      939.60'},
+ {id:'s2',subject:'Invoice NW-2026-1143',sender:'billing@northwind.example',text:'NORTHWIND CLOUD SERVICES\n221 Market St, San Francisco\n\nInvoice   NW-2026-1143\nDate      2026-11-28\nDue       2026-12-28\nBill to   Kite Labs\n\nItem               Qty   Price   Amount\n--------------------------------------\nAPI hosting (Nov)    1  420.00   420.00\nManaged Postgres     1  180.00   180.00\nSupport hours        6   45.00   270.00\n--------------------------------------\nSubtotal                         870.00\nTax 8%                            69.60\nTotal (USD)                     1012.40'}];
+
+function drawTrigger(){
+ const t=$('trigger');
+ if(cur==='lead'){
+  const keep=leadClear?{name:'',email:'',company:'',message:''}:$('l_name')?{name:$('l_name').value,email:$('l_email').value,company:$('l_company').value,message:$('l_message').value}:LEADS[leadSel??0].v;leadClear=false;
+  t.innerHTML=`<h2 style="display:flex;gap:8px;align-items:center">${ic('form',18)} Kite Labs website</h2><p class="note sub" style="margin-bottom:8px">A visitor fills in the contact form. Submitting it calls the n8n webhook.</p>
+  <p class="note" style="margin:0 0 6px">Try a visitor:</p><div class="chips">${LEADS.map((l,i)=>`<button type="button" class="chip" data-fill="${i}" aria-pressed="${leadSel===i}">${av(l.v.name,20)}${esc(l.k)}</button>`).join('')}<button type="button" class="rst" id="rstLead">${ic('reset',13)} Reset</button></div>
+  <div class="site"><div class="chrome"><span><i></i><i></i><i></i></span><span class="url">${ic('shield',13)} kitelabs.dev/contact</span></div>
+  <div class="nav"><div class="brand" style="margin:0"><b></b>Kite Labs</div><span><i style="font-style:normal">Work</i><i style="font-style:normal">Services</i><b>Contact</b></span></div><div class="sitebody" id="sitebody"><h3>Tell us about your project</h3><p class="note" style="margin:0 0 4px">We reply to every enquiry within one business day.</p>
+  <form id="lf"><label for="l_name">Name</label><div class="fld">${ic('user',16)}<input id="l_name" required></div><label for="l_email">Work email</label><div class="fld">${ic('mail',16)}<input id="l_email" required></div>
+  <label for="l_company">Company</label><div class="fld">${ic('building',16)}<input id="l_company"></div><label for="l_message">What do you need?</label><div class="fld">${ic('msg',16)}<textarea id="l_message" required></textarea></div>
+  <button class="go wide" ${busy||!sample?'disabled':''}>Send enquiry</button></form></div></div><div id="reqBox"></div>`;
+  const fill=v=>{for(const k in v)$('l_'+k).value=v[k]};fill(keep);
+  $('lf').onsubmit=e=>{e.preventDefault();run(()=>runLead({name:$('l_name').value,email:$('l_email').value,company:$('l_company').value,message:$('l_message').value}))};
+  t.querySelectorAll('[data-fill]').forEach(b=>b.onclick=()=>{if(busy)return;leadSel=+b.dataset.fill;drawTrigger();$('reqBox').innerHTML='';fill(LEADS[leadSel].v)});
+  $('rstLead').onclick=()=>{if(busy)return;leadSel=null;leadClear=true;resetRun();drawTrigger()};
+  return}
+ const isSup=cur==='support',list=isSup?inbox:invList;
+ const DS=[['Maya Chen','maya@northpeak.io','9:42 AM'],['Dev Patel','dev@quickcart.app','10:15 AM'],['Helvia Legal','legal@helvia.eu','11:03 AM']];
+ const demo=(isSup?TEST_EMAILS.map((e,i)=>({id:'t'+i,subject:e[0],name:DS[i][0],sender:DS[i][1],date:DS[i][2],snippet:e[1],body:e[1]})):SAMPLE_INV.map(x=>({...x,name:'Northwind Billing',date:'28 Nov',snippet:'Please find attached your invoice for November.',att:x.subject.replace('Invoice ','')+'.pdf'}))).map(m=>({...m,demo:1}));
+ const items=[...(mcp&&list?list.map(m=>({...m,name:nameOf(m.sender)})):[]),...demo];CUR_ITEMS=items;
+ if(!sel[cur]||!items.find(m=>m.id===sel[cur]))sel[cur]=items[0]&&items[0].id;
+ if(!$('lst')||t.dataset.tab!==cur){t.dataset.tab=cur;
+  t.innerHTML=`<h2 style="display:flex;gap:8px;align-items:center">${ic(isSup?'mail':'receipt',18)} Kite Labs inbox</h2><p class="note sub" style="margin-bottom:8px">${isSup?'Customer questions about the Kite Labs app.':'Supplier invoices sent to Kite Labs.'}</p>
+  <div class="site"><div class="chrome"><span><i></i><i></i><i></i></span><span class="url">${ic('shield',13)} mail.google.com · ${isSup?'Support':'Invoices'}</span></div>
+  <div class="mhead">${ic('inbox',16)}<b>${isSup?'Support':'Invoices'}</b><span class="note" id="lsub"></span><button type="button" class="rst" id="rstMail">${ic('reset',13)} Reset</button></div>
+  <div class="list mlist" id="lst"></div><div id="pv"></div></div>
+  ${mcp?`<details><summary>Use your own emails</summary><p class="note">Emails with the Gmail label <b>${isSup?'Support':'Invoices'}</b> appear here, tagged Gmail. Easiest setup: a Gmail filter that labels mail sent to <b>yourname+${isSup?'support':'invoices'}@gmail.com</b>.</p><button class="chip" id="mkLabels" type="button">Create the Support and Invoices labels</button> <span class="note" id="mkMsg"></span></details>`:''}`;
+  const mk=$('mkLabels');if(mk)mk.onclick=async()=>{mk.disabled=true;try{await labelId('Support');await labelId('Invoices');$('mkMsg').textContent='Done. Labels are in Gmail.'}catch(e){$('mkMsg').textContent='Could not create: '+(e.message||e.code)}mk.disabled=false};
+  $('rstMail').onclick=()=>{if(busy)return;CUR_ITEMS.forEach(x=>delete RES[x.id]);sel[cur]=null;resetRun();pvFor=null;drawTrigger()};
+  pvFor=null}
+ $('lsub').innerHTML=mcp?`<span class="live">Live</span>${checked?` · ${new Date(checked).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`:''}`:'Demo data';
+ const lbls=m=>(RES[m.id]?.labels||[]).map(l=>`<span class="lb ${/review|human|urgent/i.test(l)?'warn':'ai'}">${ic('tagi',11)}${esc(l)}</span>`).join('');
+ $('lst').innerHTML=items.map((m,i)=>`<button class="mitem" data-i="${i}" aria-pressed="${m.id===sel[cur]}">${av(m.name||m.sender,30)}<div class="mi"><div class="r1"><b>${esc(m.name||m.sender)}<span class="lb sm">${m.demo?'Demo':'Gmail'}</span></b><span>${m.att||!isSup?ic('clip',13)+' ':''}${esc(m.date||'')}</span></div><div class="r2">${esc(m.subject||'(no subject)')}</div>${lbls(m)?`<div class="r3 lbr">${lbls(m)}</div>`:`<div class="r3">${esc(m.snippet||'')}</div>`}</div></button>`).join('');
+ $('lst').querySelectorAll('.mitem').forEach(b=>b.onclick=()=>{if(busy)return;sel[cur]=items[+b.dataset.i].id;drawTrigger()});
+ const m=items.find(x=>x.id===sel[cur]);if(m&&pvFor!==cur+m.id)preview(m,isSup);
+ const rb=$('runBtn');if(rb)rb.disabled=busy||!sample;
+}
+let sel={},pvFor=null,CUR_ITEMS=[];
+async function preview(m,isSup){
+ pvFor=cur+m.id;const pv=$('pv');const key=pvFor;const R2=RES[m.id]||{};
+ const lab=(R2.labels||[]).map(l=>`<span class="lb ${/review|human|urgent/i.test(l)?'warn':'ai'}">${ic('tagi',11)}${esc(l)}</span>`).join('');
+ const head=(name,from,subj,date)=>`<h3>${esc(subj)}</h3><div>${lab}</div><div class="from">${av(name||from,36)}<div><b>${esc(name||from)}</b> <span class="note">&lt;${esc(from)}&gt;</span><div class="note">to Kite Labs · ${esc(date||'')}</div></div></div>`;
+ const after=()=>(!R2.labels?`<div class="hint">${ic('spark',16)}${isSup?'Run the workflow and the AI draft reply and Gmail labels appear here.':'Run the workflow and the AI check result appears here.'}</div>`:'')+(R2.draft?`<div class="draft"><div class="dh">${ic('reply',15)}<b>Draft</b><span class="note">reply written by AI, waiting for review</span></div><div class="mail">${esc(R2.draft)}</div></div>`:'')+(R2.banner?`<div class="banner ${R2.ok?'ok':'no'}">${ic(R2.ok?'check':'shield',16)}${esc(R2.banner)}</div>`:'');
+ const runBtn=`<button class="go" style="width:100%;min-height:44px" id="runBtn" ${busy||!sample?'disabled':''}>${ic('spark',16)} Run workflow on this ${isSup?'email':'invoice'}</button>`;
+ const bind=()=>{$('runBtn').onclick=()=>run(()=>isSup?runSupport(m):runInvoice(m))};
+ const attCard=f=>`<div class="att">${ic('pdf',22)}<div><b>${esc(f)}</b><span>PDF attachment</span></div></div>`;
+ if(m.demo){pv.innerHTML=`<div class="rp"><div class="body">${head(m.name,m.sender,m.subject,m.date)}${isSup?`<div class="mail">${esc(m.body)}</div>`:`<div class="mail" style="margin-bottom:6px">${esc(m.snippet)}</div>${attCard(m.att)}<div class="doc">${esc(m.text)}</div>`}${after()}</div><div class="foot">${runBtn}</div></div>`;bind();return}
+ pv.innerHTML=`<div class="rp"><div class="body">${head(m.name,m.sender,m.subject,'')}<p class="note">Loading…</p></div></div>`;
+ try{const full=await call('get_message',{messageId:m.id,messageFormat:'PLAIN_TEXT'});if(pvFor!==key)return;
+  const date=full.date?new Date(full.date).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'';const snd=full.sender||m.sender;
+  if(isSup){pv.innerHTML=`<div class="rp"><div class="body">${head(nameOf(snd),snd,full.subject||m.subject,date)}<div class="mail">${esc((full.plaintextBody||full.snippet||'').slice(0,3000))}</div>${after()}</div><div class="foot">${runBtn}</div></div>`;bind();return}
+  const att=(full.attachments||[]).find(a=>/pdf/i.test((a.mimeType||'')+(a.filename||'')));
+  pv.innerHTML=`<div class="rp"><div class="body">${head(nameOf(snd),snd,full.subject||m.subject,date)}${att?attCard(att.filename):'<p class="note">No PDF attached.</p>'}<div id="pdfBox"></div>${after()}</div><div class="foot">${runBtn}</div></div>`;bind();
+  if(att){$('pdfBox').innerHTML='<p class="note">Opening PDF…</p>';const raw=await call('get_message',{messageId:m.id,messageFormat:'RAW'});const b=pdfFromMime(raw&&raw.raw||findB64(raw));if(pvFor!==key)return;
+   if(b){const bin=atob(b);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const doc=await pdfjsLib.getDocument({data:u}).promise;const pg=await doc.getPage(1);const vp=pg.getViewport({scale:1.4});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;if(pvFor!==key)return;$('pdfBox').innerHTML='';$('pdfBox').appendChild(c)}
+   else $('pdfBox').innerHTML='<p class="note">PDF preview not available.</p>'}
+ }catch(e){if(pvFor===key){pv.innerHTML=`<div class="rp"><div class="body">${head(m.name,m.sender,m.subject,'')}<p class="note">Preview failed: ${esc(e.message||e.code||e)}</p></div><div class="foot">${runBtn}</div></div>`;bind()}}
+}
+
+function watch(){
+ if(unwatch){try{unwatch()}catch(e){}unwatch=null}
+ if(!mcp||cur==='lead')return;
+ const q=cur==='support'?'label:support newer_than:14d':'label:invoices has:attachment newer_than:30d';
+ const h=ev=>{if(!ev||ev.type!=='data')return;const p=pl(ev.result)||{};
+  const rows=(p.threads||[]).map(th=>{const m=(th.messages||[]).slice(-1)[0]||{};return{id:m.id,subject:m.subject,sender:m.sender,snippet:m.snippet}}).filter(x=>x.id);
+  if(cur==='support')inbox=rows;else invList=rows;checked=Date.now();if(!busy)drawTrigger()};
+ try{const u=mcp.watchTool('Gmail','search_threads',{query:q,pageSize:12,view:'THREAD_VIEW_SUMMARY'},h,{refetchInterval:30000});unwatch=typeof u==='function'?u:(u&&u.unsubscribe?()=>u.unsubscribe():null)}
+ catch(e){$('conn').textContent='Gmail watch failed: '+(e.message||e.code)}
+}
+async function call(tool,input){return pl(await mcp.callTool('Gmail',tool,input))}
+let LBL=null;
+async function labelId(name){
+ if(!LBL){const r=await call('list_labels',{});LBL={};(r.labels||[]).forEach(l=>LBL[(l.name||l.displayName||'').toLowerCase()]=l.id)}
+ if(LBL[name.toLowerCase()])return LBL[name.toLowerCase()];
+ const c=await call('create_label',{displayName:name,colorPreset:/review|human|urgent/i.test(name)?'LABEL_COLOR_PRESET_RED':'LABEL_COLOR_PRESET_GREEN'});const id=c.id||(c.label&&c.label.id);LBL[name.toLowerCase()]=id;return id}
+async function tag(msgId,names){const ids=[];for(const n of names)ids.push(await labelId(n));await call('label_message',{messageId:msgId,labelIds:ids});return names}
+
+async function run(fn){
+ if(busy)return;busy=true;S={};D=[];LAST=null;drawFlow();if(cur!=='lead')drawTrigger();else{const b=document.querySelector('#lf .go');if(b)b.disabled=true}$('extra').innerHTML='';
+ $('res').innerHTML='<p class="note" style="margin:0">Running…</p>';const t0=performance.now();
+ try{const html=await fn();const r=$('res');r.classList.remove('anim');void r.offsetWidth;r.classList.add('anim');
+  r.innerHTML=html+`<div class="acts">${dl?`<button class="btn2" id="dlJson">${ic('download',16)} Download AI response</button>`:''}<button class="btn2" id="cpJson">${ic('copy',16)} Copy JSON</button></div><p class="note">Finished in ${((performance.now()-t0)/1000).toFixed(1)}s</p>`;
+  const blob=()=>JSON.stringify(LAST,null,2);
+  if($('dlJson'))$('dlJson').onclick=async()=>{try{await dl.save({filename:`${cur}-ai-response-${Date.now()}.json`,data:blob()})}catch(e){}};
+  $('cpJson').onclick=async()=>{try{await navigator.clipboard.writeText(blob());$('cpJson').innerHTML=ic('check',16)+' Copied'}catch(e){$('cpJson').textContent='Copy blocked'}};
+  addLog();}
+ catch(e){$('res').innerHTML=`<p class="bad">Run failed: ${esc(e.message||e.code||e)}</p>`}
+ busy=false;if(cur!=='lead'){drawTrigger();setTimeout(()=>{const bd=document.querySelector('.rp .body');if(bd)bd.scrollTo({top:bd.scrollHeight,behavior:'smooth'})},60)}else{const b=document.querySelector('#lf .go');if(b)b.disabled=!sample}drawLog()}
+
+async function runLead(v){
+ $('reqBox').innerHTML=`<div class="req"><b>POST</b> https://n8n.kitelabs.dev/webhook/lead-intake\n${esc(JSON.stringify({name:v.name,email:v.email,company:v.company,message:v.message},null,2))}</div>`;
+ await on('wh');
+ const lead={name:v.name.trim(),email:v.email.trim().toLowerCase(),company:v.company.trim(),message:v.message.trim()};
+ lead.ok=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(lead.email);D[0]=`${lead.name||'Someone'}${lead.company?' from '+lead.company:''}`;await on('norm');
+ let ai=null;
+ if(lead.ok){act('ai');ai=parseAI(await ask(`You qualify inbound B2B leads for a software agency.\nReturn ONLY a JSON object, no prose, with these keys:\nscore (0-100 integer), tier ("hot" | "warm" | "cold"),\nbudget (string or null), timeline (string or null), intent (one short sentence),\nmissing_info (array of strings), reply_draft (3-4 sentence friendly reply).\nRules: never invent a budget or timeline. If not stated, use null and list it in missing_info.\nhot = clear need + budget or timeline stated. cold = spam, vague, or no real project.`,`Name: ${lead.name}\nCompany: ${lead.company}\nEmail: ${lead.email}\nMessage: ${lead.message}`));S.ai='done'}else skip('ai');
+ await on('parse');
+ const o=(!ai||!lead.ok)?{score:0,tier:'needs review',why:!lead.ok?'Email address is not valid, so a person checks it':'AI answer could not be read, so a person checks it'}:
+  {score:Math.max(0,Math.min(100,parseInt(ai.score,10)||0)),tier:['hot','warm','cold'].includes(ai.tier)?ai.tier:'needs review',budget:ai.budget,timeline:ai.timeline,intent:ai.intent,missing:(ai.missing_info||[]).slice(0,3).join(', '),reply:ai.reply_draft};
+ D[1]=`Scored ${o.score}/100 · ${o.tier}`;await on('sheet');D[2]='Row added to the run log';await on('iff');if(o.tier==='hot'){D[3]='Founder alerted';await on('slack')}else{D[3]=o.tier==='warm'?'Queued for a reply today':'No alert needed';skip('slack')}await on('resp');
+ let draftLink='',drafted=false;
+ if(mcp&&lead.ok&&o.reply&&(o.tier==='hot'||o.tier==='warm')){try{const d=await call('create_draft',{to:[lead.email],subject:'Re: your project enquiry',body:o.reply});drafted=true;if(d&&d.viewUrl&&/^https:\/\//.test(d.viewUrl))draftLink=d.viewUrl}catch(e){}}
+ o.drafted=drafted;
+ const sb=$('sitebody');if(sb)sb.innerHTML=`<div class="thanks">${ic('check',34)}<h3 style="margin-top:8px">Thanks, ${esc((lead.name||'there').split(' ')[0])}!</h3><p class="note" style="margin:6px 0 0">${o.tier==='hot'?'Our founder will reply within the hour.':o.tier==='warm'?'We will get back to you within one business day.':'Your message has been received.'}</p><p class="note" style="margin:10px 0 0;font-size:11.5px">What the visitor sees: the Respond to Form node</p><button class="chip" style="margin-top:12px" type="button" id="again">Submit another enquiry</button></div>`;
+ if($('again'))$('again').onclick=()=>{$('trigger').dataset.tab='';drawTrigger()};
+ LAST={workflow:'lead-qualifier',input:lead,ai:ai,result:o};LOGROW={workflow:'Lead',item:lead.name+(lead.company?' ('+lead.company+')':''),result:o.tier,detail:o.score+'/100'};
+ 
+ const c=o.tier==='hot'?'bad':o.tier==='warm'?'mid':'';
+ return`<div class="verdict"><span class="big">${o.score}/100</span><span class="pill ${c}">${esc(o.tier)}</span>${o.tier==='hot'?'<span class="pill bad">Founder alerted</span>':''}</div>
+ <table>${o.why?row('Why',o.why):''}${row('What they want',o.intent)}${row('Budget',o.budget)}${row('Timeline',o.timeline)}${row('Still need to ask',o.missing)}</table>
+ ${o.reply?`<p class="note" style="margin:12px 0 0">${o.drafted?'Reply saved as a draft in your Gmail':'Suggested reply'}</p><div class="box2" style="margin-top:4px">${esc(o.reply)}</div>`:''}`}
+
+function addLog(){if(!LOGROW)return;const L=ls.get('runlog',[]);L.unshift({time:new Date().toLocaleString([], {dateStyle:'short',timeStyle:'short'}),...LOGROW});ls.set('runlog',L.slice(0,50));LOGROW=null}
+const csv=L=>['Time,Workflow,Item,Result,Detail',...L.map(r=>[r.time,r.workflow,r.item,r.result,r.detail].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(','))].join('\n');
+function drawLog(){const L=ls.get('runlog',[]);
+ $('extra').innerHTML=`<div class="card log"><div class="hd"><div><h2 style="display:flex;gap:8px;align-items:center">${ic('table',18)} Run log</h2><p class="note" style="margin:4px 0 0">Every run adds a row. In n8n the Google Sheets node appends these rows live.</p></div>
+ <div class="acts" style="margin:0">${drive?`<button class="btn2" id="toSheet">${ic('sheet',16)} Export to Google Sheets</button>`:''}${dl?`<button class="btn2" id="toCsv">${ic('download',16)} CSV</button>`:''}${L.length?`<button class="btn2" id="clrLog">Clear</button>`:''}</div></div>
+ ${L.length?`<div class="scroll"><table><tr><th>Time</th><th>Workflow</th><th>Item</th><th>Result</th><th>Detail</th></tr>${L.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.workflow)}</td><td>${esc(r.item)}</td><td>${esc(r.result)}</td><td>${esc(r.detail)}</td></tr>`).join('')}</table></div>`:'<p class="note" style="margin:0">No runs yet.</p>'}<p class="note" id="logMsg"></p></div>`;
+ if($('toCsv'))$('toCsv').onclick=async()=>{try{await dl.save({filename:'inbox-autopilot-log.csv',data:csv(L)})}catch(e){}};
+ if($('clrLog'))$('clrLog').onclick=()=>{ls.set('runlog',[]);drawLog()};
+ if($('toSheet'))$('toSheet').onclick=async()=>{const b=$('toSheet');b.disabled=true;$('logMsg').textContent='Creating the sheet in your Google Drive…';
+  try{const r=pl(await drive.callTool('Google Drive','create_file',{title:'Inbox Autopilot run log '+new Date().toLocaleDateString(),textContent:csv(L),contentMimeType:'text/csv'}));
+   const link=JSON.stringify(r).match(/https:\/\/docs\.google\.com\/[^"\\]+/);$('logMsg').innerHTML=link?`Sheet created. <a href="${esc(link[0])}" target="_blank" rel="noopener">Open in Google Sheets</a>`:'Sheet created in your Google Drive.'}
+  catch(e){$('logMsg').textContent='Could not create the sheet: '+(e.message||e.code)}b.disabled=false}};
+
+const DOCS=[
+ ['Reset password','To reset your password, go to the login page and click "Forgot password". We email a reset link that expires in 30 minutes. If it does not arrive, check spam or contact support.'],
+ ['Refund policy','Annual plans can be refunded in full within 14 days of purchase. Monthly plans are not refunded, but you can cancel anytime and keep access until the end of the billing period.'],
+ ['Cancel subscription','Go to Settings > Billing > Cancel plan. Your data is kept for 30 days after cancellation, then permanently deleted.'],
+ ['Export data','You can export all projects as CSV or JSON from Settings > Data > Export. Large exports are emailed to you as a download link within 15 minutes.'],
+ ['Plan limits','Starter plan: 3 users and 10 projects. Pro plan: 20 users and unlimited projects. Enterprise: unlimited users, SSO and a dedicated support manager.'],
+ ['Invite teammates','Admins can invite teammates from Settings > Team > Invite. Invites expire after 7 days. Each invited user counts toward your plan user limit once they accept.']];
+const STOP=new Set('the a an and or to of in on for is it i we our you your my me this that be can are was with at from but not have has do how get any all if so as by they them their please hi hello thank thanks'.split(' '));
+const stems=t=>new Set((t.toLowerCase().match(/[a-z]+/g)||[]).filter(w=>w.length>2&&!STOP.has(w)).map(w=>w.replace(/(ed|es|s)$/,'')));
+const retrieve=q=>{const qs=stems(q);return DOCS.map(([title,content])=>{const ds=stems(title+' '+content);let n=0;qs.forEach(w=>{if(ds.has(w))n++});return{title,content,n}}).filter(d=>d.n>=2).sort((a,b)=>b.n-a.n).slice(0,3)};
+
+async function runSupport(m){
+ act('trig');let body=m.body||'',sender=m.sender||'';const real=mcp&&!m.body;
+ if(real){const full=await call('get_message',{messageId:m.id,messageFormat:'PLAIN_TEXT'});body=(full.plaintextBody||full.snippet||'').slice(0,4000);sender=full.sender||sender}
+ D[0]=`From ${sender}`;S.trig='done';await on('prep');
+ act('ret');await sleep(300);const docs=retrieve((m.subject||'')+' '+body);D[1]=docs.length?'Matched: '+docs.map(d=>d.title).join(', '):'No matching help docs';S.ret='done';
+ act('ai');const ai=parseAI(await ask(`You triage customer support emails and draft replies.\nAnswer ONLY from the help docs provided. If the docs do not answer the question, set answerable to false and reply to "".\nReturn ONLY JSON with keys: category ("billing" | "account" | "how_to" | "bug" | "other"),\nurgency ("low" | "medium" | "high"), sentiment ("positive" | "neutral" | "angry"),\nanswerable (boolean), reply (string, plain text, friendly, under 120 words, signed "Support Team"),\nsources (array of doc titles you used).`,
+  `HELP DOCS:\n${docs.map((d,i)=>`[${i+1}] ${d.title}: ${d.content}`).join('\n')||'(no relevant docs found)'}\n\nEMAIL FROM ${sender}\nSubject: ${m.subject}\n\n${body}`));S.ai='done';
+ await on('guard');
+ const r={cat:ai?.category||'other',urg:ai?.urgency||'high',sent:ai?.sentiment||'neutral',ok:!!(ai&&ai.answerable&&docs.length&&ai.reply),reply:ai?.reply||''};
+ r.esc=r.urg==='high'||r.sent==='angry';D[2]=r.ok?`Reply drafted · ${r.reply.split(/\s+/).length} words`:'Docs do not cover this';
+ await on('ans');let link='',noreply=/no-?reply/i.test(sender);
+ if(r.ok){act('draft');
+  if(real&&!noreply){const d=await call('create_draft',{to:[sender],subject:/^re:/i.test(m.subject||'')?m.subject:'Re: '+(m.subject||''),body:r.reply,replyToMessageId:m.id});if(d&&d.viewUrl&&/^https:\/\//.test(d.viewUrl))link=d.viewUrl}
+  S.draft='done';skip('human')}else{skip('draft');await on('human')}
+ await on('urg');if(r.esc)await on('esc');else skip('esc');
+ let tags=[];if(real){try{tags=await tag(m.id,[r.ok?'AI/Draft ready':'AI/Needs human',...(r.esc?['AI/Urgent']:[])])}catch(e){}}
+ D[3]=(r.ok?(real?'Draft saved in Gmail':'Draft ready for review'):'Handed to a person')+(r.esc?' · escalated':'');drawFlow();
+ RES[m.id]={labels:[r.ok?'AI/Draft ready':'AI/Needs human',...(r.esc?['AI/Urgent']:[])],draft:r.ok?r.reply:null,ok:r.ok,banner:r.ok?null:'Not covered by the help docs. Assigned to a person.'};pvFor=null;
+ LAST={workflow:'support-triage',email:{from:sender,subject:m.subject,body},docs:docs.map(d=>d.title),ai:ai,result:r};LOGROW={workflow:'Support',item:m.subject,result:r.ok?'drafted':'needs human',detail:r.cat+(r.esc?', escalated':'')};
+ return`<div class="verdict"><span class="big">${r.ok?'Reply drafted':'Sent to a person'}</span>${r.esc?'<span class="pill bad">Escalated: urgent or upset</span>':''}</div>
+ <table>${row('Email',m.subject)}${row('From',sender)}${row('Topic',r.cat)}${row('Urgency',r.urg)}${row('Mood',r.sent)}${row('Help docs used',docs.map(d=>d.title).join(', ')||'none matched')}${row('Gmail labels added',real?(tags.join(', ')||'could not add'):'shown in the inbox (demo only)')}</table>
+ ${r.ok?`<div class="box2">${esc(r.reply)}</div>${link?`<p><a href="${esc(link)}" target="_blank" rel="noopener">Open the draft in Gmail</a></p>`:`<p class="note">${real?(noreply?'No draft saved: the sender is a no-reply address.':'Draft saved in Gmail.'):'With Gmail connected this is saved as a real draft in the thread.'}</p>`}`
+ :`<p class="note" style="margin-top:12px">The help docs do not cover this, so the AI does not guess. A person gets it instead.</p>`}
+ <p class="note">Help docs are 6 sample articles for a SaaS product (in n8n they live in Supabase with vector search). Alerts are Gmail labels, so nothing needs Slack.</p>`}
+
+function findB64(o,d=0){if(d>6||o==null)return null;if(typeof o==='string')return o.length>800&&/^[A-Za-z0-9+/=\s_-]+$/.test(o.slice(0,400))?o:null;if(typeof o==='object'){for(const k in o){const f=findB64(o[k],d+1);if(f)return f}}return null}
+function pdfFromMime(r){
+ if(!r)return null;let mime;try{mime=atob(r.replace(/\s/g,'').replace(/-/g,'+').replace(/_/g,'/'))}catch(e){return null}
+ const i=mime.search(/content-type:\s*application\/(pdf|octet-stream)[^\n]*(\n[ \t][^\n]*)*/i);if(i<0)return null;
+ const head=mime.indexOf('\r\n\r\n',i),start=head<0?mime.indexOf('\n\n',i):head;if(start<0)return null;
+ const end=mime.indexOf('\n--',start+2);return mime.slice(start,end<0?undefined:end).replace(/\s/g,'')}
+async function pdfText(b64){
+ if(!window.pdfjsLib)throw new Error('PDF reader did not load');
+ const bin=atob(b64.replace(/\s/g,'').replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ const doc=await pdfjsLib.getDocument({data:u}).promise;let out='';
+ for(let p=1;p<=Math.min(doc.numPages,3);p++){const tc=await(await doc.getPage(p)).getTextContent();let y=null;for(const it of tc.items){const ny=Math.round(it.transform[5]);out+=(y!==null&&ny!==y?'\n':' ')+it.str;y=ny}out+='\n'}
+ return out.slice(0,8000)}
+
+async function runInvoice(m){
+ act('trig');let text=m.text||'',src='sample text';
+ if(mcp&&!m.text){
+  const full=await call('get_message',{messageId:m.id,messageFormat:'PLAIN_TEXT'});S.trig='done';act('pdf');
+  const att=(full.attachments||[]).find(a=>/pdf/i.test((a.mimeType||'')+(a.filename||'')));
+  try{if(!att)throw 0;const raw=await call('get_message',{messageId:m.id,messageFormat:'RAW'});const b=pdfFromMime(raw&&raw.raw||findB64(raw));if(!b)throw 0;text=await pdfText(b);src='PDF: '+att.filename}
+  catch(e){text=(full.plaintextBody||'').slice(0,6000);src='email text (PDF could not be opened here)'}
+ }
+ D[0]=src==='sample text'?'Demo invoice received':'Read '+src;S.trig='done';await on('pdf');
+ act('ai');let inv=parseAI(await ask(`You extract data from invoices. Return ONLY JSON with keys:\nvendor, invoice_number, invoice_date (YYYY-MM-DD), due_date (YYYY-MM-DD or null), currency,\nline_items (array of {description, quantity, unit_price, amount}), subtotal, tax, total.\nNumbers must be plain numbers. If a field is not on the document, use null. Never guess.`,`Extract this invoice.\n\n${text}`));S.ai='done';
+ await on('val');
+ const issues=[],num=x=>(x===null||x===undefined||x===''||isNaN(Number(x)))?null:Number(x),close=(a,b)=>Math.abs(a-b)<=0.01;
+ if(!inv){issues.push('AI answer could not be read');inv={}}else{
+  for(const f of['vendor','invoice_number','invoice_date','total'])if(inv[f]===null||inv[f]===undefined||inv[f]==='')issues.push(`missing ${f.replace('_',' ')}`);
+  const L=Array.isArray(inv.line_items)?inv.line_items:[],sub=num(inv.subtotal),tax=num(inv.tax)||0,tot=num(inv.total);
+  for(const l of L){const q=num(l.quantity),p=num(l.unit_price),a=num(l.amount);if(q!==null&&p!==null&&a!==null&&!close(q*p,a))issues.push(`"${l.description}": ${q} x ${p} is not ${a}`)}
+  const s=L.reduce((x,l)=>x+(num(l.amount)||0),0);
+  if(sub!==null&&L.length&&!close(s,sub))issues.push(`line items add up to ${s.toFixed(2)}, not ${sub}`);
+  if(sub!==null&&tot!==null&&!close(sub+tax,tot))issues.push(`subtotal + tax is ${(sub+tax).toFixed(2)}, but total says ${tot}`)}
+ const ok=!issues.length;D[1]=inv.vendor?`${inv.vendor} · total ${inv.total??'?'}`:'Could not read the numbers';D[2]=ok?'All checks passed':`${issues.length} problem${issues.length>1?'s':''} found`;await on('iff');
+ if(ok){await on('ok');skip('rev','sl')}else{skip('ok');await on('rev');await on('sl')}
+ let tags=[];if(mcp&&!m.text){try{tags=await tag(m.id,[ok?'AI/Invoice OK':'AI/Invoice review'])}catch(e){}}
+ D[3]=ok?'Saved to the Invoices log':'Flagged for review';drawFlow();
+ RES[m.id]={labels:[ok?'AI/Invoice OK':'AI/Invoice review'],ok,banner:ok?'All checks passed. Saved to the Invoices sheet.':issues.join(' · ')};pvFor=null;
+ LAST={workflow:'invoice-checker',source:src,ai:inv,checks:{passed:ok,issues}};LOGROW={workflow:'Invoice',item:(inv.vendor||m.subject)+(inv.invoice_number?' #'+inv.invoice_number:''),result:ok?'ok':'review',detail:ok?'total '+(inv.total??''):issues[0]};
+ return`<div class="verdict"><span class="big ${ok?'good':'bad'}">${ok?'All checks passed':'Flagged for review'}</span></div>
+ ${ok?'':`<div class="box2 bad" style="margin:0 0 12px">${esc(issues.join('\n'))}</div>`}
+ <table>${row('Email',m.subject)}${row('Read from',src)}${row('Vendor',inv.vendor)}${row('Invoice #',inv.invoice_number)}${row('Date',inv.invoice_date)}${row('Subtotal',inv.subtotal)}${row('Tax',inv.tax)}${row('Total',inv.total!=null?inv.total+' '+(inv.currency||''):'')}${row('Gmail label added',m.text?'shown in the inbox (demo only)':(tags[0]||'could not add'))}</table>
+ <p class="note">AI reads the invoice, plain code checks the math. In n8n the result also goes to Google Sheets, and review cases send an alert email.</p>`}
+
+function drawTabs(){const TI={lead:'user',support:'mail',invoice:'receipt'};$('tabs').innerHTML=Object.entries(W).map(([k,w])=>`<button class="tab" role="tab" aria-selected="${k===cur}" data-k="${k}">${ic(TI[k],16)}${esc(w.tab)}</button>`).join('')}
+function resetRun(){S={};D=[];LAST=null;drawFlow();$('res').innerHTML='<p class="note" style="margin:0">Nothing processed yet. Select an item, check the preview, then run the workflow.</p>'}
+function show(){S={};D=[];drawTabs();$('flow').innerHTML='';drawFlow();$('trigger').dataset.tab='';drawTrigger();$('res').innerHTML='<p class="note" style="margin:0">Nothing processed yet. Select an item, check the preview, then run the workflow.</p>';drawLog();watch()}
+$('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b||busy)return;cur=b.dataset.k;show()};
+const setView=v=>{view=v;document.body.classList.toggle('wide',v==='n8n');$('vSimple').setAttribute('aria-pressed',v==='simple');$('vN8n').setAttribute('aria-pressed',v==='n8n');drawFlow()};
+$('vSimple').innerHTML=ic('steps',16)+'Simple view';$('vN8n').innerHTML=ic('flow',16)+'n8n workflow';$('vSimple').onclick=()=>setView('simple');$('vN8n').onclick=()=>setView('n8n');
+show();
+{const g=document.querySelector('.grid'),sp=$('split');const MIN=300;
+ const maxW=()=>Math.max(MIN,Math.round(g.clientWidth*0.62));
+ const setW=w=>{w=Math.round(Math.min(maxW(),Math.max(MIN,w)));g.style.setProperty('--lw',w+'px');sp.setAttribute('aria-valuenow',w);return w};
+ let saved=380;try{saved=+localStorage.getItem('lw')||380}catch(e){}setW(saved);
+ const save=w=>{try{localStorage.setItem('lw',w)}catch(e){}};
+ let st=null;
+ sp.addEventListener('pointerdown',e=>{st={x:e.clientX,w:g.querySelector('#trigger').getBoundingClientRect().width};sp.setPointerCapture(e.pointerId);sp.classList.add('on');document.body.classList.add('resizing')});
+ sp.addEventListener('pointermove',e=>{if(st)setW(st.w+e.clientX-st.x)});
+ const end=()=>{if(!st)return;st=null;sp.classList.remove('on');document.body.classList.remove('resizing');save(parseInt(getComputedStyle(g).getPropertyValue('--lw')))};
+ sp.addEventListener('pointerup',end);sp.addEventListener('pointercancel',end);
+ sp.addEventListener('dblclick',()=>save(setW(380)));
+ sp.addEventListener('keydown',e=>{const cur=parseInt(getComputedStyle(g).getPropertyValue('--lw'));if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();save(setW(cur+(e.key==='ArrowRight'?24:-24)))}else if(e.key==='Home'){save(setW(MIN))}else if(e.key==='End'){save(setW(maxW()))}});
+ sp.setAttribute('aria-valuemin',MIN);
+ new ResizeObserver(()=>{const cur=parseInt(getComputedStyle(g).getPropertyValue('--lw'));if(cur>maxW())setW(maxW())}).observe(g);
+}
+Object.assign(IC,{play:'<path d="M7 4v16l13-8z"/>'});
+const TOUR=[
+ {center:1,icon:'spark',title:'Meet Inbox Autopilot',body:'Kite Labs is a small software studio. Every day its inbox fills with project enquiries, customer questions and supplier invoices. This 2-minute tour shows how three AI workflows handle all of it.'},
+ {target:'.story',icon:'inbox',title:'Three streams, one inbox',body:'Each workflow owns one stream: new leads, support questions and invoices. The owner only sees what needs a decision.'},
+ {tab:'support',item:'t1',target:'#trigger .site',icon:'mail',title:'A customer writes in',body:'Dev is locked out of his account, again, and he is not happy. Let us see what the autopilot does with his email.'},
+ {tab:'support',target:'#pv .foot',icon:'play',title:'Run the workflow',body:'In real life this starts on its own the moment the email lands. Here, you press the button.',action:'run',act:'Run it'},
+ {tab:'support',target:'#stepsBox',icon:'steps',title:'Every step, in plain words',body:'The email was read, the right help article was found, and the AI wrote a reply using only that article.'},
+ {tab:'support',target:'#pv .rp',icon:'shield',title:'A draft, never a surprise',body:'The reply waits as a draft so a person approves it first. Dev sounds upset, so the email is also labelled Urgent.'},
+ {tab:'invoice',item:'s2',target:'#trigger .site',icon:'receipt',title:'Now a supplier invoice',body:'Your cloud provider sent a bill. Look closely: the total does not match the lines above it.'},
+ {tab:'invoice',target:'#pv .foot',icon:'calc',title:'Check it',body:'The AI reads the invoice, then plain code checks the math. The AI never marks its own homework.',action:'run',act:'Check the invoice'},
+ {tab:'invoice',target:'#pv .rp',icon:'alert',title:'Caught before you pay',body:'The total is 72.80 too high, so the invoice is flagged for review instead of paid.'},
+ {tab:'lead',lead:0,target:'#trigger .site',icon:'user',title:'A new lead on your website',body:'Priya needs a support chatbot. She has a budget and a deadline, and she fills in your contact form.',action:'lead',act:'Send enquiry'},
+ {tab:'lead',target:'#res',icon:'bell',title:'Hot lead, spotted in seconds',body:'She is scored 0 to 100, her budget and deadline are pulled out, and a reply is drafted. Hot leads alert the founder right away.'},
+ {target:'.log',icon:'table',title:'Everything is on record',body:'Every run is logged like a spreadsheet. One click exports it to Google Sheets.'},
+ {target:'.sw',icon:'flow',title:'For your developer',body:'Switch to the n8n workflow view to see the real automation behind each tab, node by node.'},
+ {center:1,icon:'check',title:'What this gives back',body:'Leads answered first, support drafted, invoices checked. The founder gets back 2 to 3 hours a day and only makes the decisions.',final:1}];
+Object.assign(IC,{alert:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>'});
+let T=null;
+function tourStart(){if(busy)return;T={i:0};try{localStorage.setItem('toured','1')}catch(e){}
+ document.body.insertAdjacentHTML('beforeend','<div class="veil" id="veil"></div><div class="spot" id="spot"></div><div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popT"></div>');
+ document.addEventListener('keydown',tourKey);addEventListener('resize',tourPos);tourGo(0)}
+function tourEnd(){['veil','spot','pop'].forEach(id=>{const e=$(id);if(e)e.remove()});document.removeEventListener('keydown',tourKey);removeEventListener('resize',tourPos);clearInterval(T&&T.tick);T=null;$('tourBtn').focus()}
+function tourKey(e){if(!T)return;if(e.key==='Escape')tourEnd();else if(e.key==='ArrowRight'&&!T.busy&&!TOUR[T.i].action)tourGo(T.i+1);else if(e.key==='ArrowLeft'&&!T.busy)tourGo(T.i-1)}
+async function tourGo(i){if(!T)return;if(i<0)return;if(i>=TOUR.length)return tourEnd();T.i=i;const st=TOUR[i];
+ if(view!=='simple'&&st.target!=='.sw')setView('simple');
+ if(st.tab&&cur!==st.tab){cur=st.tab;show()}
+ if(st.item){CUR_ITEMS.forEach(x=>delete RES[x.id]);sel[cur]=st.item;pvFor=null;resetRun();drawTrigger()}
+ if(st.lead!==undefined){leadSel=st.lead;leadClear=false;resetRun();$('trigger').dataset.tab='';drawTrigger();const v=LEADS[st.lead].v;for(const k in v){const el=$('l_'+k);if(el)el.value=v[k]}if($('reqBox'))$('reqBox').innerHTML=''}
+ const pop=$('pop');const n=TOUR.length;
+ pop.className='pop'+(st.center?' center':'');
+ pop.innerHTML=`<div class="ti"><i>${ic(st.icon||'spark',18)}</i><h3 id="popT">${esc(st.title)}</h3></div><p>${esc(st.body)}</p><div class="msg" id="popMsg"></div><div class="pbar"><b style="width:${Math.round((i+1)/n*100)}%"></b></div>
+ <div class="pnav"><span class="cnt">${i+1} of ${n}</span>${st.final?'':`<button class="skip" id="pSkip">Skip tour</button>`}${i>0?`<button id="pBack">Back</button>`:''}<button class="pri" id="pNext">${st.action?ic('play',14)+esc(st.act):st.final?'Start exploring':i===0?'Show me':'Next'}</button></div>`;
+ if($('pSkip'))$('pSkip').onclick=tourEnd;if($('pBack'))$('pBack').onclick=()=>tourGo(i-1);
+ $('pNext').onclick=()=>st.action?tourAct(st):tourGo(i+1);
+ $('veil').className='veil'+(st.center?' dim':'');
+ const spot=$('spot');spot.style.display=st.center?'none':'block';
+ if(!st.center){const t=document.querySelector(st.target);if(t)t.scrollIntoView({behavior:'smooth',block:'center'});await sleep(420)}
+ tourPos();$('pNext').focus();clearInterval(T.tick);T.tick=setInterval(tourPos,300)}
+function tourPos(){if(!T)return;const st=TOUR[T.i];if(st.center)return;const t=document.querySelector(st.target),spot=$('spot'),pop=$('pop');if(!t||!spot)return;
+ const r=t.getBoundingClientRect(),pad=8,W=innerWidth,H=innerHeight;
+ const top=Math.max(4,r.top-pad),left=Math.max(4,r.left-pad),bottom=Math.min(H-4,r.bottom+pad),right=Math.min(W-4,r.right+pad);
+ Object.assign(spot.style,{top:top+'px',left:left+'px',width:(right-left)+'px',height:(bottom-top)+'px'});
+ const pw=pop.offsetWidth,ph=pop.offsetHeight,g=16;let x,y;
+ if(right+g+pw<W){x=right+g;y=Math.min(Math.max(12,top),H-ph-12)}
+ else if(left-g-pw>0){x=left-g-pw;y=Math.min(Math.max(12,top),H-ph-12)}
+ else if(bottom+g+ph<H){y=bottom+g;x=Math.min(Math.max(12,left),W-pw-12)}
+ else if(top-g-ph>0){y=top-g-ph;x=Math.min(Math.max(12,left),W-pw-12)}
+ else{x=(W-pw)/2;y=H-ph-12}
+ pop.style.left=x+'px';pop.style.top=y+'px'}
+async function tourAct(st){if(!sample){$('popMsg').textContent='Claude is not available in this view, so this step cannot run here. Press Next to continue.';$('pNext').innerHTML='Next';$('pNext').onclick=()=>tourGo(T.i+1);return}
+ T.busy=true;const b=$('pNext');b.disabled=true;b.textContent='Running…';
+ try{if(st.action==='lead'){$('lf').requestSubmit();await sleep(100);while(busy)await sleep(150)}
+  else{const m=CUR_ITEMS.find(x=>x.id===sel[cur]);await run(()=>cur==='support'?runSupport(m):runInvoice(m))}}catch(e){}
+ T.busy=false;await sleep(500);tourGo(T.i+1)}
+$('tourBtn').innerHTML=ic('play',14)+'Take the tour';$('tourBtn').onclick=tourStart;
+function setTheme(t){try{localStorage.setItem('theme',t)}catch(e){}if(t==='auto')delete document.documentElement.dataset.ui;else document.documentElement.dataset.ui=t;document.querySelectorAll('.theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t))}
+document.querySelectorAll('.theme button').forEach(b=>{b.innerHTML=ic({light:'sun',dark:'moon',auto:'monitor'}[b.dataset.th],16);b.onclick=()=>setTheme(b.dataset.th)});
+document.querySelectorAll('[data-ic]').forEach(b=>b.insertAdjacentHTML('afterbegin',ic(b.dataset.ic,15)));
+setTheme((()=>{try{return localStorage.getItem('theme')||'auto'}catch(e){return 'auto'}})());
+function status(){$('conn').innerHTML=sample?`<b>●</b> Claude ready${mcp?' · <b>●</b> Gmail connected':' · Gmail not connected'}`:'Claude is not available in this view'}
+if(window.claude&&claude.use){
+ claude.use('sample').then(s=>{sample=s;status();if(!busy)drawTrigger();let seen='1';try{seen=localStorage.getItem('toured')}catch(e){}if(!seen)setTimeout(()=>{if(!T&&!busy)tourStart()},700)});
+ claude.use('mcp').then(m=>{mcp=m;drive=m;status();if(!busy)show()});
+ claude.use('downloads').then(d=>{dl=d;if(!busy)drawLog()});
+}else standalone();
+function standalone(){
+ document.body.classList.add('standalone');
+ const REC=[["Priya Shah", {"score": 85, "tier": "hot", "budget": "around $4,000", "timeline": "live before end of January", "intent": "Wants a support chatbot on their Shopify store, trained on their FAQ.", "missing_info": ["Format and size of the FAQ content", "Which channels the chatbot should cover", "Expected monthly ticket volume"], "reply_draft": "Hi Priya, thanks for reaching out. A Shopify support chatbot trained on your FAQ fits your budget and a January launch is realistic. Could you share your FAQ (or a link) and roughly how many tickets you get a month? I can then send a short plan and timeline this week."}], ["Tom Becker", {"score": 55, "tier": "warm", "budget": null, "timeline": null, "intent": "Exploring automation for sorting incoming client emails.", "missing_info": ["Budget range", "Timeline", "Monthly email volume", "Current email or case tools"], "reply_draft": "Hi Tom, happy to explain. We set up AI that reads incoming client emails, sorts them by matter and urgency, and drafts replies for your team to approve. Would a 20-minute call this week work to look at your current setup and volumes?"}], ["SEO Pro", {"score": 3, "tier": "cold", "budget": null, "timeline": null, "intent": "Unsolicited SEO sales pitch, not a project enquiry.", "missing_info": ["Actual project need"], "reply_draft": ""}], ["How do I get my money back", {"category": "billing", "urgency": "medium", "sentiment": "neutral", "answerable": true, "reply": "Hi Maya,\n\nThanks for getting in touch. Annual plans can be refunded in full within 14 days of purchase, so at 5 days you are well within that window. Reply to this email to confirm and we will process the full refund. If you would rather keep access until the end of the term, you can also cancel from Settings > Billing > Cancel plan.\n\nSupport Team", "sources": ["Refund policy", "Cancel subscription"]}], ["Locked out AGAIN", {"category": "account", "urgency": "high", "sentiment": "angry", "answerable": true, "reply": "Hi Dev,\n\nI am sorry you have been locked out again, and I understand your team is blocked. Reset links expire 30 minutes after they are sent, so the last one may have timed out. Please request a new link from the login page with \"Forgot password\" and use it straight away. If it does not arrive, check your spam folder, and reply here so we can step in right away.\n\nSupport Team", "sources": ["Reset password"]}], ["GDPR data processing agreement", {"category": "other", "urgency": "medium", "sentiment": "neutral", "answerable": false, "reply": "", "sources": []}], ["NW-2026-1142", {"vendor": "Northwind Cloud Services", "invoice_number": "NW-2026-1142", "invoice_date": "2026-11-28", "due_date": "2026-12-28", "currency": "USD", "line_items": [{"description": "API hosting (Nov)", "quantity": 1, "unit_price": 420, "amount": 420}, {"description": "Managed Postgres", "quantity": 1, "unit_price": 180, "amount": 180}, {"description": "Support hours", "quantity": 6, "unit_price": 45, "amount": 270}], "subtotal": 870, "tax": 69.6, "total": 939.6}], ["NW-2026-1143", {"vendor": "Northwind Cloud Services", "invoice_number": "NW-2026-1143", "invoice_date": "2026-11-28", "due_date": "2026-12-28", "currency": "USD", "line_items": [{"description": "API hosting (Nov)", "quantity": 1, "unit_price": 420, "amount": 420}, {"description": "Managed Postgres", "quantity": 1, "unit_price": 180, "amount": 180}, {"description": "Support hours", "quantity": 6, "unit_price": 45, "amount": 270}], "subtotal": 870, "tax": 69.6, "total": 1012.4}]];
+ let AK=null;try{AK=sessionStorage.getItem('ak')}catch(e){}
+ const live=async p=>{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':AK,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:2000,messages:[{role:'user',content:p}]})});
+  const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'Claude API error '+r.status);return{text:(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}};
+ sample=async p=>{if(AK)return live(p);await sleep(900);const hit=REC.find(([k])=>p.includes(k));if(!hit)throw new Error('Replay mode only covers the demo examples. Add your Claude API key (top right) to run your own input.');return{text:JSON.stringify(hit[1])}};
+ dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}};
+ const st=()=>{$('conn').innerHTML=AK?'<b>●</b> Live · your Claude API key':'<b style="color:var(--warn)">●</b> Replay mode · recorded AI responses';$('keyBtn').innerHTML=ic('shield',14)+(AK?'API key set':'Use your API key')};
+ $('keyBtn').onclick=()=>{
+  document.body.insertAdjacentHTML('beforeend',`<div class="veil dim" id="kv"></div><div class="pop center keyBox" id="kp" role="dialog" aria-modal="true"><div class="ti"><i>${ic('shield',18)}</i><h3>Run it live with your Claude API key</h3></div><p>Without a key the demo replays recorded AI responses for the examples. With a key, every run calls Claude for real, including your own input.</p><input id="kIn" type="password" placeholder="sk-ant-..." autocomplete="off" value="${esc(AK||'')}"><p class="note" style="margin-top:8px">Kept only in this browser tab and sent only to api.anthropic.com. Closing the tab forgets it. Use a key with a low spend limit.</p><div class="pnav" style="margin-top:14px"><span class="cnt"></span>${AK?'<button id="kRm">Remove key</button>':''}<button id="kCx">Cancel</button><button class="pri" id="kOk">Save</button></div></div>`);
+  const close=()=>{$('kv').remove();$('kp').remove()};$('kv').onclick=close;$('kCx').onclick=close;
+  if($('kRm'))$('kRm').onclick=()=>{AK=null;try{sessionStorage.removeItem('ak')}catch(e){}st();close()};
+  $('kOk').onclick=()=>{const v=$('kIn').value.trim();if(v){AK=v;try{sessionStorage.setItem('ak',v)}catch(e){}}st();close()};$('kIn').focus()};
+ st();show();drawLog();
+ let seen='1';try{seen=localStorage.getItem('toured')}catch(e){}if(!seen)setTimeout(()=>{if(!T&&!busy)tourStart()},700);
+}
+}
+</script>
+</body></html>

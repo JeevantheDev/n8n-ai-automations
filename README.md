@@ -10,6 +10,12 @@
 
 ![Support workflow in n8n](docs/n8n-support.jpg)
 
+## Live demo
+
+**https://jeevanthedev.github.io/n8n-ai-automations/**
+
+An interactive version of all three workflows, with a guided tour. It runs in replay mode with recorded AI responses, or live if you add your own Claude API key (kept only in your browser tab). The page source is `docs/index.html`.
+
 | # | Project | Stack | Shows clients |
 |---|---------|-------|---------------|
 | 1 | AI Lead Qualifier | Webhook, Claude Haiku, Google Sheets, Gmail alert | Structured AI output, validation, no lead ever dropped |
