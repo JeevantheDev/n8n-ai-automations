@@ -402,6 +402,13 @@ html[data-ui=dark] .emptyst .ehint{color:#b3b5ff;background:rgb(123 151 255 / .1
 .emptyst.run .eico span{border-color:rgb(138 92 255 / .18);border-top-color:#8a5cff;animation:espin .9s linear infinite}@keyframes espin{to{transform:rotate(360deg)}}
 @media(min-width:881px){.grid{grid-template-columns:var(--lw) 16px minmax(0,1fr)}}
 .rcol .log{min-width:0;overflow-x:auto}
+
+/* canvas view: swap only the result area */
+body.canvasOn .rcol>#res{display:none}
+body.canvasOn .rcol>#flow{flex:1;display:flex;flex-direction:column;min-height:0}
+body.canvasOn #canvasBox{flex:1;display:flex;flex-direction:column;min-height:0}
+body.canvasOn #canvasBox .nv{flex:1;height:auto;min-height:460px;margin-top:16px}
+body.canvasOn .rcol>#extra{margin-top:16px}
 </style>
 <footer class="band foot2"><span><b style="color:var(--ink);font-weight:600">Inbox Autopilot</b> · Built by Jeevan Jyoti Dash, full stack AI engineer</span><nav><a href="https://jeevanthedev.in" target="_blank" rel="noopener">Portfolio</a><a href="https://github.com/JeevantheDev/n8n-ai-automations" target="_blank" rel="noopener">GitHub</a></nav></footer>
 </div></div>
@@ -638,7 +645,7 @@ async function run(fn){
  catch(e){const msg=e.message||e.code||String(e);const rl=/rate|limit|429/i.test(msg),na=/not available|not_granted/i.test(msg);
   $('res').innerHTML=`<div class="errcard"><i class="ci">${ic('alert',18)}</i><div><h3>${rl?'Too many runs right now':na?'AI is not available':'The workflow could not finish'}</h3><p>${esc(msg)}</p><p style="margin-top:6px">${rl?'Wait a minute, then try again.':na?'Open this workspace in Claude, or add an API key.':'Nothing was changed. You can safely try again.'}</p></div></div>`;
   toast(rl?'Rate limit reached. Try again shortly.':'Run failed: '+msg,'err')}
- busy=false;if(cur!=='lead'){drawTrigger();setTimeout(()=>{const bd=document.querySelector('.rp .body');if(bd)bd.scrollTo({top:bd.scrollHeight,behavior:'smooth'})},60)}else{const b=document.querySelector('#lf .go');if(b)b.disabled=!sample}drawLog()}
+ busy=false;drawFlow();if(cur!=='lead'){drawTrigger();setTimeout(()=>{const bd=document.querySelector('.rp .body');if(bd)bd.scrollTo({top:bd.scrollHeight,behavior:'smooth'})},60)}else{const b=document.querySelector('#lf .go');if(b)b.disabled=!sample}drawLog()}
 
 async function runLead(v){
  $('reqBox').innerHTML=`<div class="req"><b>POST</b> https://n8n.kitelabs.dev/webhook/lead-intake\n${esc(JSON.stringify({name:v.name,email:v.email,company:v.company,message:v.message},null,2))}</div>`;
@@ -766,7 +773,7 @@ const PH={lead:['Leads','Website enquiries, scored and routed in seconds'],suppo
 function pageHead(){const [t,d]=PH[cur];$('ptitle').textContent=t;{const pi=$('pgIcon');pi.innerHTML=ic({lead:'user',support:'mail',invoice:'receipt'}[cur],18);pi.classList.remove('pgPop');void pi.offsetWidth;pi.classList.add('pgPop')}$('pdesc').textContent=d;}
 function show(){S={};D=[];drawTabs();pageHead();$('flow').innerHTML='';drawFlow();$('trigger').dataset.tab='';drawTrigger();$('res').innerHTML=emptyRes();drawLog();watch()}
 $('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b||busy)return;cur=b.dataset.k;show()};
-const setView=v=>{view=v;document.body.classList.toggle('wide',v==='n8n');$('cvT').setAttribute('aria-checked',v==='n8n');drawFlow()};
+const setView=v=>{view=v;document.body.classList.toggle('canvasOn',v==='n8n');$('cvT').setAttribute('aria-checked',v==='n8n');drawFlow()};
 $('cvLab').innerHTML=ic('flow',16)+'Workflow canvas';$('cvT').onclick=()=>setView(view==='n8n'?'simple':'n8n');$('cvLab').onclick=()=>$('cvT').click();
 show();
 {const g=document.querySelector('.grid'),sp=$('split');const MIN=300;
